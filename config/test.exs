@@ -1,12 +1,16 @@
 import Config
 
 config :radiator,
-  token_signing_secret: "XtP4dFgwKzpF2grokaDzLs3/uOQvAkFv",
+  token_signing_secret: "eXkWySvfqzvzI1YHOOqeWId6mLiG7xbU",
   webauthn_rp_id: "localhost",
   webauthn_rp_name: "Radiator"
 
 config :bcrypt_elixir, log_rounds: 1
-config :ash, policies: [show_policy_breakdowns?: true], disable_async?: true
+
+config :ash,
+  policies: [show_policy_breakdowns?: true],
+  keyset_signing_secret: "DPjsNuwg6CsDjIKolRx88IFsouEaMUwxUcjWXZGKBAI",
+  disable_async?: true
 
 # Configure your database
 #
@@ -25,7 +29,7 @@ config :radiator, Radiator.Repo,
 # you can enable the server option below.
 config :radiator, RadiatorWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
-  secret_key_base: "Bee3jw5yXvqq/5DSSp2rHNnezE2c8r5zga/awcYZj3OngjmajHMIhUAFvLqo6dih",
+  secret_key_base: "SkhAodY5CbX8HhswyqDAdBGWga1CzYBUBXi1iEKOPfA1RGBJ5rziKMUnK1nKNK4k",
   server: false
 
 # In test we don't send emails

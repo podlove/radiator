@@ -91,7 +91,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "8B8F8648E37E0E9BDEE1232EE9C884735E1772917BE4183AE7830FD7F0609802",
+  "hash": "049B9EAD9F6E7CA819FD8E2F31C21D88372982C700919FF3E8F0499861234345",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -100,5 +100,6 @@
   },
   "repo": "Elixir.Radiator.Repo",
   "schema": null,
-  "table": "tokens"
+  "table": "tokens",
+  "temporal": null
 }

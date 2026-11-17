@@ -18,7 +18,7 @@ defmodule Radiator.Accounts.User.Senders.SendMagicLinkEmail do
       end
 
     new()
-    |> from({"Radiator: No Reply", "noreply@radiator.metaebene.net"})
+    |> from({"Radiator: No Reply", "noreply@hausgedacht.de"})
     |> to(to_string(email))
     |> subject("Your login link")
     |> html_body(body(token: token, email: email))

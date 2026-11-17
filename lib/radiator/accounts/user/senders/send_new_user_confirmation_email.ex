@@ -13,7 +13,7 @@ defmodule Radiator.Accounts.User.Senders.SendNewUserConfirmationEmail do
   @impl true
   def send(user, token, opts) do
     new()
-    |> from({"Radiator: No Reply", "noreply@radiator.metaebene.net"})
+    |> from({"Radiator: No Reply", "noreply@hausgedacht.de"})
     |> to(to_string(user.email))
     |> subject(subject(opts))
     |> html_body(body(token, opts))

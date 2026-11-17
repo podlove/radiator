@@ -7,7 +7,7 @@ defmodule RadiatorWeb.Endpoint do
   @session_options [
     store: :cookie,
     key: "_radiator_key",
-    signing_salt: "7K0JF5ZC",
+    signing_salt: "oNuO9N/a",
     same_site: "Lax"
   ]
 

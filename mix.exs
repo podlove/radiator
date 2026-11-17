@@ -44,12 +44,12 @@ defmodule Radiator.MixProject do
     [
       {:ash_admin, "~> 1.0"},
       {:ash_authentication_phoenix, "== 3.0.0-rc.11"},
-      {:ash_credo, "~> 0.17", only: [:dev, :test], runtime: false},
+      {:ash_credo, "~> 0.19", only: [:dev, :test], runtime: false},
       {:ash_json_api, "~> 1.0"},
-      {:ash_oban, "~> 0.8"},
+      {:ash_oban, "~> 0.10"},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
-      {:ash_state_machine, "~> 0.2"},
+      {:ash_state_machine, "~> 0.3"},
       {:ash, "~> 3.0"},
       {:bandit, "~> 1.5"},
       {:bcrypt_elixir, "~> 3.0"},
@@ -63,7 +63,7 @@ defmodule Radiator.MixProject do
       {:dns_cluster, "~> 0.2.0"},
       {:ecto_sql, "~> 3.13"},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:gen_smtp, "~> 1.1"},
+      {:gen_smtp, "~> 1.3"},
       {:gettext, "~> 1.0"},
       {:heroicons,
        github: "tailwindlabs/heroicons",
@@ -73,7 +73,7 @@ defmodule Radiator.MixProject do
        compile: false,
        depth: 1},
       {:igniter_js, "~> 0.4"},
-      {:igniter, "~> 0.6", only: [:dev, :test]},
+      {:igniter, "~> 0.8", only: [:dev, :test]},
       {:jason, "~> 1.2"},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:mix_test_interactive, "~> 6.0", only: :dev, runtime: false},
@@ -85,22 +85,22 @@ defmodule Radiator.MixProject do
       {:phoenix_live_dashboard, "~> 0.8.3"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},
-      {:phoenix_test, "~> 0.13.1", only: :test, runtime: false},
-      {:phoenix, "~> 1.8.14"},
+      {:phoenix_test, "~> 0.14.0", only: :test, runtime: false},
+      {:phoenix, "~> 1.8.17"},
       {:picosat_elixir, "~> 0.2"},
       {:postgrex, ">= 0.0.0"},
       {:railway, "~> 1.1"},
-      {:reply, "~> 1.1"},
+      {:reply, "~> 1.2"},
       {:req, "~> 0.5"},
-      {:saxy, "~> 1.6"},
+      {:saxy, "~> 1.7"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:swoosh, "~> 1.16"},
       {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
-      {:tz, "~> 0.28"},
       {:tidewave, "~> 0.9", only: [:dev]},
-      {:usage_rules, "~> 1.0", only: [:dev]},
+      {:usage_rules, "~> 1.3", only: [:dev]},
+      {:tz, "~> 0.28"},
       {:wax_, "~> 0.7"}
     ]
   end
@@ -136,8 +136,7 @@ defmodule Radiator.MixProject do
   end
 
   defp usage_rules do
-    # AGENTS.md is the single source of truth (cross-tool standard).
-    # CLAUDE.md just imports it via `@AGENTS.md`.
+    # AGENTS.md is the single source of truth (cross-tool standard)
     [
       file: "AGENTS.md",
       # rules to include directly in AGENTS.md

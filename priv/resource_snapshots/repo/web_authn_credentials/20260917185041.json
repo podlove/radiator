@@ -112,7 +112,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "C507391A47B341BDF60664D77EE5CE3635C1F42D67D8CFD36B9FC08F55C148D7",
+  "hash": "90C9214936C4E8DE2D5FF34DAB400737B4BF75E59D8B47EA2C12F37B0F1829E1",
   "identities": [
     {
       "all_tenants?": false,
@@ -136,5 +136,6 @@
   },
   "repo": "Elixir.Radiator.Repo",
   "schema": null,
-  "table": "web_authn_credentials"
+  "table": "web_authn_credentials",
+  "temporal": null
 }

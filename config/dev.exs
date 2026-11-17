@@ -1,6 +1,10 @@
 import Config
+
 config :ash_authentication, dev_mailbox_path: "/dev/mailbox"
-config :ash, policies: [show_policy_breakdowns?: true]
+
+config :ash,
+  policies: [show_policy_breakdowns?: true],
+  keyset_signing_secret: "Iey3j7g4GvZSBaCxQ7WpLkKMEftBHoMUpuhpX0Mrpks"
 
 # Configure your database
 config :radiator, Radiator.Repo,
@@ -25,7 +29,7 @@ config :radiator, RadiatorWeb.Endpoint,
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
-  secret_key_base: "sgPxEFo8MzSSdsRpB6ii54e48eY39UTv+sGJXHyqkZMk6OkpmB48SmcYphTxnfJ+",
+  secret_key_base: "sdW8l9eaG3q9MTQPhvAXWdyNa7xKSElQ9qmIX3itkeoEU19a4n5srEAQmh07Wo1s",
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:radiator, ~w(--sourcemap=inline --watch)]},
     tailwind: {Tailwind, :install_and_run, [:radiator, ~w(--watch)]}
@@ -57,7 +61,7 @@ config :radiator, RadiatorWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :radiator,
   dev_routes: true,
-  token_signing_secret: "CVIcpEfZVft/9O7mqPAQhe2nkkl0+dkz",
+  token_signing_secret: "KA9rogkmLAXd6vYsbcXR/vy5n0p4219f",
   webauthn_rp_id: "localhost",
   webauthn_rp_name: "Radiator"
 

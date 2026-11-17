@@ -35,6 +35,7 @@ config :ash,
   transaction_rollback_on_error?: true,
   redact_sensitive_values_in_errors?: true,
   default_string_length_count: :codepoints,
+  infer_generic_action_reactors?: false,
   many_to_many_destroy_destination_on_match?: true,
   known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec]
 
@@ -93,7 +94,7 @@ config :radiator, RadiatorWeb.Endpoint,
     layout: false
   ],
   pubsub_server: Radiator.PubSub,
-  live_view: [signing_salt: "VyaiW59/"]
+  live_view: [signing_salt: "51uwhLDw"]
 
 # Configure LiveView
 config :phoenix_live_view,
@@ -110,13 +111,11 @@ config :phoenix_live_view,
 config :radiator, Radiator.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
-# `--splitting` (ESM only) moves code loaded with `import()` into its own
-# chunk, fetched only when needed, e.g. the date picker of the scheduling page.
 config :esbuild,
   version: "0.25.4",
   radiator: [
     args:
-      ~w(js/app.js --bundle --splitting --format=esm --chunk-names=chunks/[name]-[hash] --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
@@ -148,13 +147,13 @@ config :radiator, Oban,
   lifeline: [rescue_after: {2, :hours}],
   pruner: [max_age: {1, :day}],
   repo: Radiator.Repo,
-  plugins: [{Oban.Plugins.Cron, []}]
+  cron: [crontab: []]
 
 config :ash_oban, pro?: false
 
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
 # Scheduling shows and reads dates in the viewer's time zone.
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 
+# Import environment specific config. This must remain at the bottom
+# of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

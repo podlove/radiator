@@ -85,6 +85,16 @@ if config_env() == :prod do
     ],
     secret_key_base: secret_key_base
 
+  config :ash,
+    keyset_signing_secret:
+      :crypto.mac(
+        :hmac,
+        :sha256,
+        System.get_env("SECRET_KEY_BASE") ||
+          raise("environment variable SECRET_KEY_BASE is missing"),
+        "ash keyset signing"
+      )
+
   config :radiator,
     token_signing_secret:
       System.get_env("TOKEN_SIGNING_SECRET") ||
@@ -143,15 +153,24 @@ if config_env() == :prod do
   #
   # See https://swoosh.hexdocs.pm/Swoosh.html#module-installation for details.
 
+  smtp_server = System.get_env("SMTP_SERVER")
+
   config :radiator, Radiator.Mailer,
     adapter: Swoosh.Adapters.SMTP,
-    relay: System.get_env("SMTP_SERVER"),
+    relay: smtp_server,
     username: System.get_env("SMTP_USERNAME"),
     password: System.get_env("SMTP_PASSWORD"),
     ssl: false,
-    tls: :never,
+    tls: :always,
     auth: :always,
     port: String.to_integer(System.get_env("SMTP_PORT")),
     retries: 2,
-    no_mx_lookups: false
+    no_mx_lookups: false,
+    tls_options: [
+      versions: [:"tlsv1.2", :"tlsv1.3"],
+      verify: :verify_peer,
+      cacerts: :public_key.cacerts_get(),
+      server_name_indication: String.to_charlist(smtp_server),
+      depth: 99
+    ]
 end

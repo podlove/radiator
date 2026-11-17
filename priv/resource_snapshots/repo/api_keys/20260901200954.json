@@ -76,7 +76,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "F87ECBC0C3CFC8B1E0B6D17D38F40D59F5A68378F15077388AD5C00A99BA11A3",
+  "hash": "F039BAAFF8F63576199E09E7C2A028567B97CA8C642B79866ADE1606086FB3C1",
   "identities": [
     {
       "all_tenants?": false,
@@ -100,5 +100,6 @@
   },
   "repo": "Elixir.Radiator.Repo",
   "schema": null,
-  "table": "api_keys"
+  "table": "api_keys",
+  "temporal": null
 }

@@ -1,9 +1,8 @@
 defmodule RadiatorWeb.Router do
   use RadiatorWeb, :router
 
-  use AshAuthentication.Phoenix.Router
-
   import Oban.Web.Router
+  use AshAuthentication.Phoenix.Router
 
   pipeline :browser do
     plug :accepts, ["html"]

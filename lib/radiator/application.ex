@@ -10,16 +10,16 @@ defmodule Radiator.Application do
     children = [
       RadiatorWeb.Telemetry,
       Radiator.Repo,
-      {DNSCluster, query: Application.get_env(:radiator, :dns_cluster_query) || :ignore},
       {Oban,
        AshOban.config(
          Application.fetch_env!(:radiator, :ash_domains),
          Application.fetch_env!(:radiator, Oban)
        )},
-      {Phoenix.PubSub, name: Radiator.PubSub},
       # Start a worker by calling: Radiator.Worker.start_link(arg)
       # {Radiator.Worker, arg},
       # Start to serve requests, typically the last entry
+      {DNSCluster, query: Application.get_env(:radiator, :dns_cluster_query) || :ignore},
+      {Phoenix.PubSub, name: Radiator.PubSub},
       RadiatorWeb.Endpoint,
       {AshAuthentication.Supervisor, [otp_app: :radiator]}
     ]

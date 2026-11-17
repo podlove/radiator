@@ -216,26 +216,35 @@
           #
         ],
         extra: [
-          # Enable checks
+          {AshCredo.Check.Warning.ActorOnCallOptions, []},
           {AshCredo.Check.Warning.AuthorizeFalse, []},
+          {AshCredo.Check.Warning.AuthorizerWithoutPolicies, []},
+          {AshCredo.Check.Warning.EmptyDomain, []},
+          {AshCredo.Check.Warning.MissingDomain, []},
+          {AshCredo.Check.Warning.OverlyPermissivePolicy, []},
+          {AshCredo.Check.Warning.RedundantValidation, []},
+          {AshCredo.Check.Warning.RepoCallInResource, []},
+          {AshCredo.Check.Warning.SensitiveAttributeExposed, []},
           {AshCredo.Check.Warning.SensitiveFieldInAccept, []},
+          {AshCredo.Check.Warning.UnknownAction, []},
           {AshCredo.Check.Warning.WildcardAcceptOnAction, []},
-
-          # Enable with custom parameters
-          {AshCredo.Check.Refactor.LargeResource, [max_lines: 250]},
-          {AshCredo.Check.Warning.SensitiveAttributeExposed,
-           [
-             sensitive_names: ~w(password token secret api_key)a
-           ]},
-          {AshCredo.Check.Design.MissingIdentity,
-           [
-             identity_candidates: ~w(email username slug)a
-           ]}
+          {AshCredo.Check.Refactor.AnonymousFunctionInDsl, []},
+          {AshCredo.Check.Refactor.DirectiveInFunctionBody, []},
+          {AshCredo.Check.Refactor.LargeResource, []},
+          {AshCredo.Check.Refactor.RaisingCall, []},
+          {AshCredo.Check.Refactor.UseCodeInterface, []},
+          {AshCredo.Check.Design.MissingCodeInterface, []},
+          {AshCredo.Check.Design.MissingIdentity, []},
+          {AshCredo.Check.Design.MissingPrimaryAction, []},
+          {AshCredo.Check.Design.MissingTimestamps, []},
+          {AshCredo.Check.Readability.ActionMissingDescription, []},
+          {AshCredo.Check.Readability.BelongsToMissingAllowNil, []},
+          {AshCredo.Check.Readability.CalculationMissingAllowNil, []}
         ]
       }
     },
     %{
-      name: "default",
+      name: "phoenix_test",
       requires: ["./deps/phoenix_test/lib/phoenix_test/credo/**/*.ex"],
       checks: [
         {PhoenixTest.Credo.NoOpenBrowser, []}

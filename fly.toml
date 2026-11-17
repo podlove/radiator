@@ -1,35 +1,33 @@
-# fly.toml app configuration file generated for radiator on 2023-11-17T17:55:50+01:00
+# fly.toml app configuration file generated for radiator on 2026-11-26T19:33:01+01:00
 #
-# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-app = "radiator"
-primary_region = "ams"
-kill_signal = "SIGTERM"
+app = 'radiator'
+primary_region = 'ams'
+kill_signal = 'SIGTERM'
 
 [build]
-
 [deploy]
-  release_command = "/app/bin/migrate"
+  release_command = '/app/bin/migrate'
 
 [env]
-  PHX_HOST = "radiator.fly.dev"
-  PORT = "8080"
+  PHX_HOST = 'radiator.fly.dev'
+  PORT = '8080'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = true
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
-  processes = ["app"]
+  processes = ['app']
 
   [http_service.concurrency]
-    type = "connections"
+    type = 'connections'
     hard_limit = 1000
     soft_limit = 1000
 
 [[vm]]
-  memory = "512mb"
-  cpu_kind = "shared"
+  memory = '512mb'
   cpus = 1

@@ -13,7 +13,7 @@ defmodule Radiator.Accounts.User.Senders.SendPasswordResetEmail do
   @impl true
   def send(user, token, _) do
     new()
-    |> from({"Radiator: No Reply", "noreply@radiator.metaebene.net"})
+    |> from({"Radiator: No Reply", "noreply@hausgedacht.de"})
     |> to(to_string(user.email))
     |> subject("Reset your password")
     |> html_body(body(token: token))
