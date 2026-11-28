@@ -24,7 +24,7 @@
 
       <p class="mb-3 text-sm font-semibold opacity-60">Zuletzt hinzugekommen</p>
       <div id="podcasts" phx-update="stream" class="grid grid-cols-3 gap-3">
-        <p class="hidden col-span-3 py-6 text-center opacity-60 only:block">
+        <p id="podcasts-empty" class="hidden col-span-3 py-6 text-center opacity-60 only:block">
           Hier erscheinen bald die ersten Podcasts.
         </p>
         <.podcast_cover :for={{id, podcast} <- @streams.podcasts} id={id} podcast={podcast} />
