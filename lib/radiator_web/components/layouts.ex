@@ -20,7 +20,7 @@ defmodule RadiatorWeb.Layouts do
 
   ## Examples
 
-      <Layouts.app flash={@flash}>
+      <Layouts.app flash={@flash} current_scope={@current_scope}>
         <h1>Content</h1>
       </Layouts.app>
 
@@ -54,7 +54,7 @@ defmodule RadiatorWeb.Layouts do
 
   ## Examples
 
-      <Layouts.landing flash={@flash}>
+      <Layouts.landing flash={@flash} current_scope={@current_scope}>
         <h1>Content</h1>
       </Layouts.landing>
 
@@ -69,6 +69,7 @@ defmodule RadiatorWeb.Layouts do
 
   def landing(assigns) do
     ~H"""
+    <.navbar current_scope={@current_scope} />
     <main class="p-4 sm:p-6 lg:p-8">
       {render_slot(@inner_block)}
     </main>
@@ -86,7 +87,7 @@ defmodule RadiatorWeb.Layouts do
 
   ## Examples
 
-      <Layouts.admin flash={@flash}>
+      <Layouts.admin flash={@flash} current_scope={@current_scope}>
         <h1>Content</h1>
       </Layouts.admin>
 
@@ -131,9 +132,6 @@ defmodule RadiatorWeb.Layouts do
           >
             <li><.link href={~p"/"}>Home</.link></li>
             <li><.link href={~p"/podcasts"}>Podcasts</.link></li>
-            <li>
-              <.link :if={has_actor(@current_scope)} href={~p"/admin"}>Admin</.link>
-            </li>
           </ul>
         </div>
         <a class="text-xl" href="/">🔥 Radiator</a>
@@ -142,10 +140,16 @@ defmodule RadiatorWeb.Layouts do
         <ul class="menu menu-horizontal px-1">
           <li><.link href={~p"/"}>Home</.link></li>
           <li><.link href={~p"/podcasts"}>Podcasts</.link></li>
-          <li><.link :if={has_actor(@current_scope)} href={~p"/admin"}>Admin</.link></li>
         </ul>
       </div>
       <div class="navbar-end gap-4">
+        <.link
+          href={~p"/admin"}
+          class="btn btn-sm btn-soft btn-primary gap-1.5"
+        >
+          <.icon name="hero-wrench-screwdriver" class="size-4" />
+          <span class="hidden sm:inline">Admin</span>
+        </.link>
         <.theme_toggle />
         <.link :if={!has_actor(@current_scope)} href={~p"/sign-in"} class="btn btn-circle">
           <.icon name="hero-user" class="size-5" />
