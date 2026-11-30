@@ -1,6 +1,8 @@
 defmodule RadiatorWeb.Admin.PodcastLive.Form do
   use RadiatorWeb, :live_view
 
+  on_mount RadiatorWeb.Admin.PodcastTree
+
   alias AshPhoenix.Form
   alias Radiator.Podcasts.Podcast
   alias Radiator.Podcasts.PodcastRole

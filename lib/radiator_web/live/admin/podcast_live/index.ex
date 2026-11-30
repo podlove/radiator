@@ -1,7 +1,10 @@
 defmodule RadiatorWeb.Admin.PodcastLive.Index do
   use RadiatorWeb, :live_view
 
+  on_mount RadiatorWeb.Admin.PodcastTree
+
   alias Radiator.Podcasts.Podcast
+  alias RadiatorWeb.Admin.PodcastTree
 
   @impl true
   def mount(_params, _session, socket) do
@@ -21,6 +24,7 @@ defmodule RadiatorWeb.Admin.PodcastLive.Index do
 
     socket
     |> stream_delete(:podcasts, podcast)
+    |> PodcastTree.reload()
     |> noreply()
   end
 end

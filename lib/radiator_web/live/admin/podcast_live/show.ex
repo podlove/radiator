@@ -1,10 +1,13 @@
 defmodule RadiatorWeb.Admin.PodcastLive.Show do
   use RadiatorWeb, :live_view
 
+  on_mount RadiatorWeb.Admin.PodcastTree
+
   alias Radiator.Podcasts
   alias Radiator.Podcasts.Podcast
   alias Radiator.Podcasts.SyncStatus
   alias Radiator.Podcasts.SyncStrategy
+  alias RadiatorWeb.Admin.PodcastTree
   alias RadiatorWeb.Formatting
 
   @load [:display_title, episodes: [:missing_from_feed?]]
@@ -33,7 +36,10 @@ defmodule RadiatorWeb.Admin.PodcastLive.Show do
   # so re-read rather than patch assigns.
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{}, socket) do
-    socket |> assign_podcast(socket.assigns.podcast.id) |> noreply()
+    socket
+    |> assign_podcast(socket.assigns.podcast.id)
+    |> PodcastTree.reload()
+    |> noreply()
   end
 
   defp assign_podcast(socket, id) do

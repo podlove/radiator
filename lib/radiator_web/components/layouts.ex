@@ -79,15 +79,19 @@ defmodule RadiatorWeb.Layouts do
   end
 
   @doc """
-  Renders your admin layout.
+  Renders the admin layout: a top bar, the module menu on the left, the
+  module's navigation panel next to it and the page in the main area.
 
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
+  Only the panel and the main area scroll. Below `lg` the module menu becomes
+  an off-canvas drawer, below `md` the panel is hidden.
 
   ## Examples
 
       <Layouts.admin flash={@flash} current_scope={@current_scope}>
+        <h1>Content</h1>
+      </Layouts.admin>
+
+      <Layouts.admin flash={@flash} current_scope={@current_scope} podcast_tree={@podcast_tree}>
         <h1>Content</h1>
       </Layouts.admin>
 
@@ -98,19 +102,193 @@ defmodule RadiatorWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :podcast_tree, :map,
+    default: nil,
+    doc: "shows the podcast tree panel and marks the Podcasts module active"
+
   slot :inner_block, required: true
 
   def admin(assigns) do
     ~H"""
-    <.drawer>
-      <main class="px-4 py-20 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-4xl space-y-4">
-          {render_slot(@inner_block)}
+    <div class="drawer lg:drawer-open">
+      <input id="admin-drawer" type="checkbox" class="drawer-toggle" />
+
+      <div class="drawer-content flex h-dvh flex-col">
+        <header class="navbar min-h-12 shrink-0 gap-2 bg-base-300 px-2">
+          <div class="navbar-start">
+            <label
+              for="admin-drawer"
+              aria-label={gettext("Navigation öffnen")}
+              class="btn btn-square btn-ghost btn-sm lg:hidden"
+            >
+              <.icon name="hero-bars-3" class="size-5" />
+            </label>
+          </div>
+          <div class="navbar-end gap-2">
+            <.link href={~p"/"} class="btn btn-ghost btn-sm">
+              <.icon name="hero-globe-alt" class="size-4" />
+              <span class="hidden sm:inline">{gettext("Zur Website")}</span>
+            </.link>
+            <.theme_toggle />
+            <.user_menu current_scope={@current_scope} />
+          </div>
+        </header>
+
+        <div class="flex min-h-0 flex-1">
+          <.podcast_tree :if={@podcast_tree} tree={@podcast_tree} />
+
+          <main class="min-w-0 flex-1 overflow-y-auto">
+            <div class="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+              {render_slot(@inner_block)}
+            </div>
+          </main>
         </div>
-      </main>
-    </.drawer>
+      </div>
+
+      <div class="drawer-side z-30">
+        <label
+          for="admin-drawer"
+          aria-label={gettext("Navigation schließen")}
+          class="drawer-overlay"
+        ></label>
+        <nav class="flex min-h-full w-56 flex-col bg-base-300">
+          <.link
+            navigate={~p"/admin"}
+            class="flex h-12 shrink-0 items-center gap-2 px-4 font-semibold"
+          >
+            🔥 Radiator
+          </.link>
+          <ul class="menu w-full gap-1">
+            <li class="menu-title">{gettext("Inhalte")}</li>
+            <li>
+              <.link navigate={~p"/admin/podcasts"} class={@podcast_tree && "menu-active"}>
+                <span class="grid size-7 place-items-center rounded-field bg-primary text-primary-content">
+                  <.icon name="hero-microphone" class="size-4" />
+                </span>
+                {gettext("Podcasts")}
+              </.link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :tree, :map, required: true
+
+  # Clicking a title opens the page, clicking the arrow only folds. Folding is
+  # client state; `ignore_attributes` keeps re-renders from undoing it.
+  defp podcast_tree(assigns) do
+    ~H"""
+    <aside
+      id="podcast-tree"
+      class="hidden w-72 shrink-0 flex-col border-r border-base-300 bg-base-200 md:flex"
+    >
+      <div class="flex h-11 shrink-0 items-center justify-between border-b border-base-300 pr-2 pl-4">
+        <span class="text-sm font-semibold">{gettext("Podcasts")}</span>
+        <div class="flex gap-1">
+          <.link
+            navigate={~p"/admin/podcasts/new"}
+            class="tooltip tooltip-bottom btn btn-square btn-ghost btn-xs"
+            data-tip={gettext("Neuer Podcast")}
+            aria-label={gettext("Neuer Podcast")}
+          >
+            <.icon name="hero-plus" class="size-4" />
+          </.link>
+          <.link
+            navigate={~p"/admin/podcasts/import"}
+            class="tooltip tooltip-bottom btn btn-square btn-ghost btn-xs"
+            data-tip={gettext("Podcast importieren")}
+            aria-label={gettext("Podcast importieren")}
+          >
+            <.icon name="hero-arrow-down-tray" class="size-4" />
+          </.link>
+        </div>
+      </div>
+
+      <p :if={@tree.podcasts == []} class="p-4 text-sm text-base-content/60">
+        {gettext("Noch keine Podcasts.")}
+      </p>
+
+      <ul class="menu menu-sm w-full flex-1 flex-nowrap overflow-y-auto">
+        <li :for={podcast <- @tree.podcasts}>
+          <details
+            id={"tree-podcast-#{podcast.id}"}
+            open={podcast.id == @tree.podcast_id}
+            phx-mounted={JS.ignore_attributes("open")}
+          >
+            <summary class={
+              podcast.id == @tree.podcast_id && is_nil(@tree.episode_id) && "menu-active"
+            }>
+              <.link
+                navigate={~p"/admin/podcasts/#{podcast}"}
+                class="flex min-w-0 grow items-center gap-2"
+              >
+                <span class="size-5 shrink-0 overflow-hidden rounded-sm bg-base-300">
+                  <img
+                    :if={podcast.image_url}
+                    src={podcast.image_url}
+                    alt=""
+                    loading="lazy"
+                    class="size-full object-cover"
+                  />
+                </span>
+                <span class="truncate font-medium">{podcast.display_title}</span>
+              </.link>
+            </summary>
+            <ul>
+              <li>
+                <.link
+                  navigate={~p"/admin/podcasts/#{podcast}/episodes/new"}
+                  class="text-base-content/60"
+                >
+                  <.icon name="hero-plus" class="size-3.5" /> {gettext("Neue Episode")}
+                </.link>
+              </li>
+              <li :for={episode <- podcast.episodes}>
+                <.link
+                  id={"tree-episode-#{episode.id}"}
+                  navigate={~p"/admin/podcasts/#{podcast}/episodes/#{episode}/edit"}
+                  class={["flex min-w-0", episode.id == @tree.episode_id && "menu-active"]}
+                >
+                  <span :if={episode.number} class="shrink-0 tabular-nums opacity-50">
+                    {episode.number}
+                  </span>
+                  <span class="truncate">{episode.title}</span>
+                </.link>
+              </li>
+            </ul>
+          </details>
+        </li>
+      </ul>
+    </aside>
+    """
+  end
+
+  attr :current_scope, :map, default: nil
+
+  defp user_menu(assigns) do
+    ~H"""
+    <div :if={has_actor(@current_scope)} class="dropdown dropdown-end">
+      <div tabindex="0" role="button" class="btn btn-circle btn-ghost btn-sm">
+        <.icon name="hero-user" class="size-5" />
+      </div>
+      <ul
+        tabindex="-1"
+        class="menu dropdown-content z-40 mt-2 w-56 rounded-box bg-base-100 p-2 shadow"
+      >
+        <li class="menu-title truncate">{@current_scope.actor.email}</li>
+        <li>
+          <.link href={~p"/sign-out"} method="delete">
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-4" />
+            {gettext("Abmelden")}
+          </.link>
+        </li>
+      </ul>
+    </div>
     """
   end
 
