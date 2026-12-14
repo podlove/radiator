@@ -73,7 +73,7 @@ defmodule Radiator.MixProject do
        compile: false,
        depth: 1},
       {:igniter_js, "~> 0.4"},
-      {:igniter, "~> 0.8", only: [:dev, :test]},
+      {:igniter, "~> 0.9", only: [:dev, :test]},
       {:jason, "~> 1.2"},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:mix_test_interactive, "~> 6.0", only: :dev, runtime: false},
