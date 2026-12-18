@@ -72,6 +72,12 @@ defmodule Radiator.Podcasts.Person do
       prepare build(sort: [name: :asc])
     end
 
+    # Everyone credited on an episode of a podcast the actor is a member of.
+    read :contributed_to_own_podcasts do
+      filter expr(exists(contributions.episode.podcast.memberships, user_id == ^actor(:id)))
+      prepare build(sort: [name: :asc])
+    end
+
     # Who votes on the episode's recording date: its contributors who can sign in.
     read :scheduling_participants do
       argument :episode_id, :uuid, allow_nil?: false

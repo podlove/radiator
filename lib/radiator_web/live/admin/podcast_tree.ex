@@ -1,10 +1,9 @@
 defmodule RadiatorWeb.Admin.PodcastTree do
   @moduledoc """
-  The podcast tree that `Layouts.admin` shows next to the module menu: the
-  actor's podcasts with their episodes, and which of them the current page is
-  about.
+  The podcast tree that `Layouts.admin` shows as its navigation: the actor's
+  podcasts with their episodes, and which of them the current page is about.
 
-  Every LiveView of the Podcasts module mounts it with
+  Every admin LiveView mounts it with
   `on_mount RadiatorWeb.Admin.PodcastTree` and hands it to the layout with
   `podcast_tree={@podcast_tree}`.
 

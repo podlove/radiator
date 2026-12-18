@@ -111,6 +111,8 @@ defmodule RadiatorWeb.Router do
       on_mount: {RadiatorWeb.LiveUserAuth, :live_user_required} do
       live "/", HomeLive.Index, :index
 
+      live "/contributors", ContributorLive.Index, :index
+
       live "/podcasts", PodcastLive.Index, :index
       live "/podcasts/new", PodcastLive.Form, :new
       live "/podcasts/import", PodcastLive.Form, :import

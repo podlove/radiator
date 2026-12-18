@@ -1,0 +1,89 @@
+<Layouts.admin
+  flash={@flash}
+  current_scope={@current_scope}
+  podcast_tree={@podcast_tree}
+  section={:contributors}
+>
+  <.header>
+    {gettext("Mitwirkende")}
+    <:subtitle>
+      {ngettext(
+        "1 Person aus allen Podcasts",
+        "%{count} Personen aus allen Podcasts",
+        @count
+      )}
+    </:subtitle>
+  </.header>
+
+  <div
+    :if={@count == 0}
+    class="flex flex-col items-center gap-2 rounded-box border border-dashed border-base-300 px-6 py-12 text-center text-base-content/60"
+  >
+    <.icon name="hero-users" class="size-8 opacity-50" />
+    <p>{gettext("Noch wirkt niemand an einer Episode mit.")}</p>
+  </div>
+
+  <ul
+    :if={@count > 0}
+    id="contributors"
+    phx-update="stream"
+    class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100"
+  >
+    <li
+      :for={{dom_id, contributor} <- @streams.contributors}
+      id={dom_id}
+      class="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-base-200/60 sm:flex-row sm:items-center"
+    >
+      <div class="flex min-w-0 grow items-center gap-3">
+        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-base-300 text-sm font-semibold text-base-content/70">
+          <img
+            :if={contributor.person.image_url}
+            src={contributor.person.image_url}
+            alt=""
+            loading="lazy"
+            class="size-full object-cover"
+          />
+          <span :if={!contributor.person.image_url}>{initials(contributor.person.name)}</span>
+        </span>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="truncate font-medium">{contributor.person.name}</span>
+            <span
+              :if={contributor.person.account_id}
+              class="badge badge-soft badge-primary badge-xs"
+              title={gettext("Hat ein Konto und kann sich anmelden")}
+            >
+              {gettext("Konto")}
+            </span>
+            <a
+              :if={contributor.person.uri}
+              href={contributor.person.uri}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-base-content/40 transition-colors hover:text-base-content"
+              aria-label={gettext("Website von %{name}", name: contributor.person.name)}
+            >
+              <.icon name="hero-arrow-top-right-on-square" class="size-3.5" />
+            </a>
+          </div>
+          <p :if={contributor.roles != []} class="truncate text-sm text-base-content/60">
+            {Enum.map_join(contributor.roles, ", ", &String.capitalize/1)}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 sm:max-w-[50%] sm:justify-end">
+        <.link
+          :for={{podcast, count} <- contributor.podcasts}
+          navigate={~p"/admin/podcasts/#{podcast}"}
+          class="badge gap-1.5 border-base-300 bg-base-200 transition-colors hover:border-base-content/20 hover:bg-base-300"
+          title={ngettext("1 Episode", "%{count} Episoden", count)}
+        >
+          <span class="max-w-40 truncate">{podcast.display_title}</span>
+          <span class="tabular-nums text-base-content/50">{count}</span>
+        </.link>
+      </div>
+    </li>
+  </ul>
+</Layouts.admin>

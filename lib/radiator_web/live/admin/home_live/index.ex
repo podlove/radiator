@@ -1,6 +1,8 @@
 defmodule RadiatorWeb.Admin.HomeLive.Index do
   use RadiatorWeb, :live_view
 
+  on_mount RadiatorWeb.Admin.PodcastTree
+
   alias Radiator.Podcasts.Podcast
 
   @impl true

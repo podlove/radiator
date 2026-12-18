@@ -1,14 +1,5 @@
 <Layouts.admin flash={@flash} current_scope={@current_scope} podcast_tree={@podcast_tree}>
-  <nav>
-    <.link
-      navigate={~p"/admin/podcasts"}
-      class="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-base-content"
-    >
-      <.icon name="hero-arrow-left" class="size-4" /> {gettext("Alle Podcasts")}
-    </.link>
-  </nav>
-
-  <header class="flex flex-col gap-6 pt-4 sm:flex-row sm:items-start">
+  <header class="flex flex-col gap-6 sm:flex-row sm:items-start">
     <div class="size-28 shrink-0 overflow-hidden rounded-lg bg-base-300 sm:size-36">
       <img
         :if={@podcast.image_url}

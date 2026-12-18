@@ -79,17 +79,16 @@ defmodule RadiatorWeb.Layouts do
   end
 
   @doc """
-  Renders the admin layout: a top bar, the module menu on the left, the
-  module's navigation panel next to it and the page in the main area.
+  Renders the admin layout: a top bar, the navigation on the left and the page
+  in the main area.
 
-  Only the panel and the main area scroll. Below `lg` the module menu becomes
-  an off-canvas drawer, below `md` the panel is hidden.
+  The navigation lists the actor's podcasts and, below them, the cross-podcast
+  sections such as the contributors. The podcast the page is about is marked
+  and unfolds its episodes; `section` marks one of the other entries instead.
+  Only the navigation and the main area scroll. Below `lg` the navigation
+  becomes an off-canvas drawer.
 
   ## Examples
-
-      <Layouts.admin flash={@flash} current_scope={@current_scope}>
-        <h1>Content</h1>
-      </Layouts.admin>
 
       <Layouts.admin flash={@flash} current_scope={@current_scope} podcast_tree={@podcast_tree}>
         <h1>Content</h1>
@@ -104,7 +103,12 @@ defmodule RadiatorWeb.Layouts do
 
   attr :podcast_tree, :map,
     default: nil,
-    doc: "shows the podcast tree panel and marks the Podcasts module active"
+    doc: "the podcasts shown in the navigation, see `RadiatorWeb.Admin.PodcastTree`"
+
+  attr :section, :atom,
+    default: nil,
+    values: [nil, :contributors],
+    doc: "marks a navigation entry beside the podcasts as active"
 
   slot :inner_block, required: true
 
@@ -134,15 +138,11 @@ defmodule RadiatorWeb.Layouts do
           </div>
         </header>
 
-        <div class="flex min-h-0 flex-1">
-          <.podcast_tree :if={@podcast_tree} tree={@podcast_tree} />
-
-          <main class="min-w-0 flex-1 overflow-y-auto">
-            <div class="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
-              {render_slot(@inner_block)}
-            </div>
-          </main>
-        </div>
+        <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div class="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+            {render_slot(@inner_block)}
+          </div>
+        </main>
       </div>
 
       <div class="drawer-side z-30">
@@ -151,24 +151,14 @@ defmodule RadiatorWeb.Layouts do
           aria-label={gettext("Navigation schließen")}
           class="drawer-overlay"
         ></label>
-        <nav class="flex min-h-full w-56 flex-col bg-base-300">
+        <nav class="flex h-dvh w-72 flex-col bg-base-300">
           <.link
             navigate={~p"/admin"}
             class="flex h-12 shrink-0 items-center gap-2 px-4 font-semibold"
           >
             🔥 Radiator
           </.link>
-          <ul class="menu w-full gap-1">
-            <li class="menu-title">{gettext("Inhalte")}</li>
-            <li>
-              <.link navigate={~p"/admin/podcasts"} class={@podcast_tree && "menu-active"}>
-                <span class="grid size-7 place-items-center rounded-field bg-primary text-primary-content">
-                  <.icon name="hero-microphone" class="size-4" />
-                </span>
-                {gettext("Podcasts")}
-              </.link>
-            </li>
-          </ul>
+          <.podcast_tree :if={@podcast_tree} tree={@podcast_tree} section={@section} />
         </nav>
       </div>
     </div>
@@ -178,21 +168,24 @@ defmodule RadiatorWeb.Layouts do
   end
 
   attr :tree, :map, required: true
+  attr :section, :atom, default: nil
 
-  # Clicking a title opens the page, clicking the arrow only folds. Folding is
-  # client state; `ignore_attributes` keeps re-renders from undoing it.
+  # Accordion: only the podcast the page is about shows its episodes, so a
+  # click on a podcast opens it and folds the previous one.
   defp podcast_tree(assigns) do
     ~H"""
-    <aside
-      id="podcast-tree"
-      class="hidden w-72 shrink-0 flex-col border-r border-base-300 bg-base-200 md:flex"
-    >
-      <div class="flex h-11 shrink-0 items-center justify-between border-b border-base-300 pr-2 pl-4">
-        <span class="text-sm font-semibold">{gettext("Podcasts")}</span>
+    <div id="podcast-tree" class="flex min-h-0 flex-1 flex-col">
+      <div class="flex shrink-0 items-center justify-between pt-2 pr-3 pl-4">
+        <.link
+          navigate={~p"/admin/podcasts"}
+          class="text-xs font-semibold tracking-wide text-base-content/60 uppercase transition-colors hover:text-base-content"
+        >
+          {gettext("Podcasts")}
+        </.link>
         <div class="flex gap-1">
           <.link
             navigate={~p"/admin/podcasts/new"}
-            class="tooltip tooltip-bottom btn btn-square btn-ghost btn-xs"
+            class="tooltip tooltip-left btn btn-square btn-ghost btn-xs"
             data-tip={gettext("Neuer Podcast")}
             aria-label={gettext("Neuer Podcast")}
           >
@@ -200,7 +193,7 @@ defmodule RadiatorWeb.Layouts do
           </.link>
           <.link
             navigate={~p"/admin/podcasts/import"}
-            class="tooltip tooltip-bottom btn btn-square btn-ghost btn-xs"
+            class="tooltip tooltip-left btn btn-square btn-ghost btn-xs"
             data-tip={gettext("Podcast importieren")}
             aria-label={gettext("Podcast importieren")}
           >
@@ -209,62 +202,78 @@ defmodule RadiatorWeb.Layouts do
         </div>
       </div>
 
-      <p :if={@tree.podcasts == []} class="p-4 text-sm text-base-content/60">
+      <p :if={@tree.podcasts == []} class="px-4 py-2 text-sm text-base-content/60">
         {gettext("Noch keine Podcasts.")}
       </p>
 
-      <ul class="menu menu-sm w-full flex-1 flex-nowrap overflow-y-auto">
-        <li :for={podcast <- @tree.podcasts}>
-          <details
-            id={"tree-podcast-#{podcast.id}"}
-            open={podcast.id == @tree.podcast_id}
-            phx-mounted={JS.ignore_attributes("open")}
-          >
-            <summary class={
+      <ul class="menu min-h-0 w-full flex-nowrap gap-1 overflow-y-auto">
+        <li :for={podcast <- @tree.podcasts} id={"tree-podcast-#{podcast.id}"}>
+          <.link
+            navigate={~p"/admin/podcasts/#{podcast}"}
+            class={[
+              "flex min-w-0 items-center gap-2",
               podcast.id == @tree.podcast_id && is_nil(@tree.episode_id) && "menu-active"
-            }>
+            ]}
+          >
+            <span class="grid size-7 shrink-0 place-items-center overflow-hidden rounded-field bg-base-100">
+              <img
+                :if={podcast.image_url}
+                src={podcast.image_url}
+                alt=""
+                loading="lazy"
+                class="size-full object-cover"
+              />
+              <.icon :if={!podcast.image_url} name="hero-microphone" class="size-4 opacity-60" />
+            </span>
+            <span class="grow truncate font-medium">{podcast.display_title}</span>
+            <.icon
+              name="hero-chevron-right"
+              class={[
+                "size-3.5 shrink-0 opacity-40 transition-transform",
+                podcast.id == @tree.podcast_id && "rotate-90"
+              ]}
+            />
+          </.link>
+          <ul :if={podcast.id == @tree.podcast_id} id={"tree-episodes-#{podcast.id}"}>
+            <li>
               <.link
-                navigate={~p"/admin/podcasts/#{podcast}"}
-                class="flex min-w-0 grow items-center gap-2"
+                navigate={~p"/admin/podcasts/#{podcast}/episodes/new"}
+                class="text-base-content/60"
               >
-                <span class="size-5 shrink-0 overflow-hidden rounded-sm bg-base-300">
-                  <img
-                    :if={podcast.image_url}
-                    src={podcast.image_url}
-                    alt=""
-                    loading="lazy"
-                    class="size-full object-cover"
-                  />
-                </span>
-                <span class="truncate font-medium">{podcast.display_title}</span>
+                <.icon name="hero-plus" class="size-3.5" /> {gettext("Neue Episode")}
               </.link>
-            </summary>
-            <ul>
-              <li>
-                <.link
-                  navigate={~p"/admin/podcasts/#{podcast}/episodes/new"}
-                  class="text-base-content/60"
-                >
-                  <.icon name="hero-plus" class="size-3.5" /> {gettext("Neue Episode")}
-                </.link>
-              </li>
-              <li :for={episode <- podcast.episodes}>
-                <.link
-                  id={"tree-episode-#{episode.id}"}
-                  navigate={~p"/admin/podcasts/#{podcast}/episodes/#{episode}/edit"}
-                  class={["flex min-w-0", episode.id == @tree.episode_id && "menu-active"]}
-                >
-                  <span :if={episode.number} class="shrink-0 tabular-nums opacity-50">
-                    {episode.number}
-                  </span>
-                  <span class="truncate">{episode.title}</span>
-                </.link>
-              </li>
-            </ul>
-          </details>
+            </li>
+            <li :for={episode <- podcast.episodes}>
+              <.link
+                id={"tree-episode-#{episode.id}"}
+                navigate={~p"/admin/podcasts/#{podcast}/episodes/#{episode}/edit"}
+                class={["flex min-w-0", episode.id == @tree.episode_id && "menu-active"]}
+              >
+                <span :if={episode.number} class="shrink-0 tabular-nums opacity-50">
+                  {episode.number}
+                </span>
+                <span class="truncate">{episode.title}</span>
+              </.link>
+            </li>
+          </ul>
         </li>
       </ul>
-    </aside>
+
+      <ul class="menu w-full shrink-0 border-t border-base-content/10">
+        <li>
+          <.link
+            id="nav-contributors"
+            navigate={~p"/admin/contributors"}
+            class={["flex items-center gap-2", @section == :contributors && "menu-active"]}
+          >
+            <span class="grid size-7 shrink-0 place-items-center rounded-field bg-base-100">
+              <.icon name="hero-users" class="size-4 opacity-60" />
+            </span>
+            <span class="font-medium">{gettext("Mitwirkende")}</span>
+          </.link>
+        </li>
+      </ul>
+    </div>
     """
   end
 
