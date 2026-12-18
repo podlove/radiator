@@ -108,7 +108,10 @@ defmodule RadiatorWeb.Router do
     ash_authentication_live_session :authenticated_routes,
       scope: Radiator.Accounts.Scope,
       default_scope: :user,
-      on_mount: {RadiatorWeb.LiveUserAuth, :live_user_required} do
+      on_mount: [
+        {RadiatorWeb.LiveUserAuth, :live_user_required},
+        RadiatorWeb.Admin.PodcastTree
+      ] do
       live "/", HomeLive.Index, :index
 
       live "/contributors", ContributorLive.Index, :index

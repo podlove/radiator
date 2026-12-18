@@ -1,8 +1,6 @@
 defmodule RadiatorWeb.Admin.PodcastLive.Show do
   use RadiatorWeb, :live_view
 
-  on_mount RadiatorWeb.Admin.PodcastTree
-
   alias Radiator.Podcasts
   alias Radiator.Podcasts.Podcast
   alias Radiator.Podcasts.SyncStatus

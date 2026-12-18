@@ -15,8 +15,6 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Scheduling do
 
   use RadiatorWeb, :live_view
 
-  on_mount RadiatorWeb.Admin.PodcastTree
-
   import RadiatorWeb.Admin.EpisodeLive.SchedulingHelpers
 
   require Ash.Query

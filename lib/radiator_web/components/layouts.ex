@@ -84,9 +84,10 @@ defmodule RadiatorWeb.Layouts do
 
   The navigation lists the actor's podcasts and, below them, the cross-podcast
   sections such as the contributors. The podcast the page is about is marked
-  and unfolds its episodes; `section` marks one of the other entries instead.
-  Only the navigation and the main area scroll. Below `lg` the navigation
-  becomes an off-canvas drawer.
+  and unfolds its episodes; the tree's `section` marks one of the other entries
+  instead. Only the navigation and the main area scroll. From `lg` on the
+  navigation folds to icons (`data-sidebar` on `<html>`, see `root.html.heex`);
+  below `lg` it becomes an off-canvas drawer.
 
   ## Examples
 
@@ -102,64 +103,88 @@ defmodule RadiatorWeb.Layouts do
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
   attr :podcast_tree, :map,
-    default: nil,
-    doc: "the podcasts shown in the navigation, see `RadiatorWeb.Admin.PodcastTree`"
-
-  attr :section, :atom,
-    default: nil,
-    values: [nil, :contributors],
-    doc: "marks a navigation entry beside the podcasts as active"
+    required: true,
+    doc: "the navigation state, see `RadiatorWeb.Admin.PodcastTree`"
 
   slot :inner_block, required: true
 
   def admin(assigns) do
     ~H"""
-    <div class="drawer lg:drawer-open">
-      <input id="admin-drawer" type="checkbox" class="drawer-toggle" />
+    <div class="flex h-dvh flex-col">
+      <%!-- Spans the full width like a backend top bar: the toggle sits in a
+           cell as wide as the folded sidebar, so its icon lines up with the
+           sidebar icons below. --%>
+      <header class="flex h-12 shrink-0 items-center bg-base-300 pr-2">
+        <%!-- Below lg the drawer checkbox opens the navigation; from lg on it
+             is always open and the button folds it instead. --%>
+        <label
+          for="admin-drawer"
+          aria-label={gettext("Navigation öffnen")}
+          class="grid h-full w-16 shrink-0 cursor-pointer place-items-center transition-colors hover:bg-base-content/10 lg:hidden"
+        >
+          <.icon name="hero-bars-3" class="size-5" />
+        </label>
+        <button
+          type="button"
+          phx-click={JS.dispatch("phx:toggle-sidebar")}
+          aria-label={gettext("Navigation ein- oder ausklappen")}
+          class="hidden h-full w-16 shrink-0 cursor-pointer place-items-center transition-colors hover:bg-base-content/10 lg:grid"
+        >
+          <.icon name="hero-bars-3" class="size-5" />
+        </button>
+        <.link navigate={~p"/admin"} class="flex items-center gap-2 px-2 font-semibold">
+          🔥 Radiator
+        </.link>
+        <div class="ml-auto flex items-center gap-2">
+          <.link href={~p"/"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-globe-alt" class="size-4" />
+            <span class="hidden sm:inline">{gettext("Zur Website")}</span>
+          </.link>
+          <.theme_toggle />
+          <.user_menu current_scope={@current_scope} />
+        </div>
+      </header>
 
-      <div class="drawer-content flex h-dvh flex-col">
-        <header class="navbar min-h-12 shrink-0 gap-2 bg-base-300 px-2">
-          <div class="navbar-start">
-            <label
-              for="admin-drawer"
-              aria-label={gettext("Navigation öffnen")}
-              class="btn btn-square btn-ghost btn-sm lg:hidden"
-            >
-              <.icon name="hero-bars-3" class="size-5" />
-            </label>
-          </div>
-          <div class="navbar-end gap-2">
-            <.link href={~p"/"} class="btn btn-ghost btn-sm">
-              <.icon name="hero-globe-alt" class="size-4" />
-              <span class="hidden sm:inline">{gettext("Zur Website")}</span>
-            </.link>
-            <.theme_toggle />
-            <.user_menu current_scope={@current_scope} />
-          </div>
-        </header>
+      <div class="drawer min-h-0 flex-1 lg:drawer-open">
+        <input id="admin-drawer" type="checkbox" class="drawer-toggle" />
 
-        <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <main class="drawer-content min-h-0 min-w-0 overflow-y-auto">
           <div class="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
             {render_slot(@inner_block)}
           </div>
         </main>
-      </div>
 
-      <div class="drawer-side z-30">
-        <label
-          for="admin-drawer"
-          aria-label={gettext("Navigation schließen")}
-          class="drawer-overlay"
-        ></label>
-        <nav class="flex h-dvh w-72 flex-col bg-base-300">
-          <.link
-            navigate={~p"/admin"}
-            class="flex h-12 shrink-0 items-center gap-2 px-4 font-semibold"
-          >
-            🔥 Radiator
-          </.link>
-          <.podcast_tree :if={@podcast_tree} tree={@podcast_tree} section={@section} />
-        </nav>
+        <%!-- daisyUI pins the drawer to the viewport; keep it below the top bar
+             so the toggle stays reachable while the drawer is open. --%>
+        <div class="drawer-side top-12 z-30 h-[calc(100dvh-3rem)]">
+          <label
+            for="admin-drawer"
+            aria-label={gettext("Navigation schließen")}
+            class="drawer-overlay"
+          ></label>
+          <nav class="flex h-full w-72 flex-col bg-base-300 transition-[width] duration-200 sidebar-folded:w-16">
+            <.podcast_tree tree={@podcast_tree} />
+
+            <ul class="menu w-full shrink-0 border-t border-base-content/10">
+              <li>
+                <.link
+                  id="nav-contributors"
+                  navigate={~p"/admin/contributors"}
+                  title={gettext("Mitwirkende")}
+                  class={[
+                    "flex items-center gap-2 sidebar-folded:justify-center sidebar-folded:px-0",
+                    @podcast_tree.section == :contributors && "menu-active"
+                  ]}
+                >
+                  <span class="grid size-7 shrink-0 place-items-center rounded-field bg-base-100">
+                    <.icon name="hero-users" class="size-4 opacity-60" />
+                  </span>
+                  <span class="font-medium sidebar-folded:hidden">{gettext("Mitwirkende")}</span>
+                </.link>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
     </div>
 
@@ -168,14 +193,13 @@ defmodule RadiatorWeb.Layouts do
   end
 
   attr :tree, :map, required: true
-  attr :section, :atom, default: nil
 
   # Accordion: only the podcast the page is about shows its episodes, so a
   # click on a podcast opens it and folds the previous one.
   defp podcast_tree(assigns) do
     ~H"""
     <div id="podcast-tree" class="flex min-h-0 flex-1 flex-col">
-      <div class="flex shrink-0 items-center justify-between pt-2 pr-3 pl-4">
+      <div class="flex shrink-0 items-center justify-between pt-3 pr-3 pl-4 sidebar-folded:hidden">
         <.link
           navigate={~p"/admin/podcasts"}
           class="text-xs font-semibold tracking-wide text-base-content/60 uppercase transition-colors hover:text-base-content"
@@ -202,7 +226,10 @@ defmodule RadiatorWeb.Layouts do
         </div>
       </div>
 
-      <p :if={@tree.podcasts == []} class="px-4 py-2 text-sm text-base-content/60">
+      <p
+        :if={@tree.podcasts == []}
+        class="px-4 py-2 text-sm text-base-content/60 sidebar-folded:hidden"
+      >
         {gettext("Noch keine Podcasts.")}
       </p>
 
@@ -210,8 +237,9 @@ defmodule RadiatorWeb.Layouts do
         <li :for={podcast <- @tree.podcasts} id={"tree-podcast-#{podcast.id}"}>
           <.link
             navigate={~p"/admin/podcasts/#{podcast}"}
+            title={podcast.display_title}
             class={[
-              "flex min-w-0 items-center gap-2",
+              "flex min-w-0 items-center gap-2 sidebar-folded:justify-center sidebar-folded:px-0",
               podcast.id == @tree.podcast_id && is_nil(@tree.episode_id) && "menu-active"
             ]}
           >
@@ -225,16 +253,22 @@ defmodule RadiatorWeb.Layouts do
               />
               <.icon :if={!podcast.image_url} name="hero-microphone" class="size-4 opacity-60" />
             </span>
-            <span class="grow truncate font-medium">{podcast.display_title}</span>
+            <span class="grow truncate font-medium sidebar-folded:hidden">
+              {podcast.display_title}
+            </span>
             <.icon
               name="hero-chevron-right"
               class={[
-                "size-3.5 shrink-0 opacity-40 transition-transform",
+                "size-3.5 shrink-0 opacity-40 transition-transform sidebar-folded:hidden",
                 podcast.id == @tree.podcast_id && "rotate-90"
               ]}
             />
           </.link>
-          <ul :if={podcast.id == @tree.podcast_id} id={"tree-episodes-#{podcast.id}"}>
+          <ul
+            :if={podcast.id == @tree.podcast_id}
+            id={"tree-episodes-#{podcast.id}"}
+            class="sidebar-folded:hidden"
+          >
             <li>
               <.link
                 navigate={~p"/admin/podcasts/#{podcast}/episodes/new"}
@@ -256,21 +290,6 @@ defmodule RadiatorWeb.Layouts do
               </.link>
             </li>
           </ul>
-        </li>
-      </ul>
-
-      <ul class="menu w-full shrink-0 border-t border-base-content/10">
-        <li>
-          <.link
-            id="nav-contributors"
-            navigate={~p"/admin/contributors"}
-            class={["flex items-center gap-2", @section == :contributors && "menu-active"]}
-          >
-            <span class="grid size-7 shrink-0 place-items-center rounded-field bg-base-100">
-              <.icon name="hero-users" class="size-4 opacity-60" />
-            </span>
-            <span class="font-medium">{gettext("Mitwirkende")}</span>
-          </.link>
         </li>
       </ul>
     </div>

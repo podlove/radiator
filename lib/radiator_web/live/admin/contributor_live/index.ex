@@ -6,8 +6,6 @@ defmodule RadiatorWeb.Admin.ContributorLive.Index do
 
   use RadiatorWeb, :live_view
 
-  on_mount RadiatorWeb.Admin.PodcastTree
-
   alias Radiator.Podcasts
   alias Radiator.Podcasts.Episode
   alias Radiator.Podcasts.EpisodeContributor
@@ -37,29 +35,17 @@ defmodule RadiatorWeb.Admin.ContributorLive.Index do
       |> Ash.Query.select([:role, :episode_id])
       |> Ash.Query.load(episode: episodes)
 
-    Podcasts.read_own_contributors!(actor: actor, load: [contributions: contributions])
+    Podcasts.read_own_contributors!(actor: actor, load: [own_contributions: contributions])
   end
 
-  # A person can also appear on podcasts the actor is no member of; those
-  # contributions stay out.
-  defp contributor(person, podcasts) do
-    visible = MapSet.new(podcasts, & &1.id)
-
-    contributions =
-      Enum.filter(person.contributions, &MapSet.member?(visible, &1.episode.podcast_id))
-
+  defp contributor(%{own_contributions: contributions} = person, podcasts) do
     counts = Enum.frequencies_by(contributions, & &1.episode.podcast_id)
 
     %{
       id: person.id,
       person: person,
       roles: roles(contributions),
-      podcasts:
-        for(
-          podcast <- podcasts,
-          Map.has_key?(counts, podcast.id),
-          do: {podcast, counts[podcast.id]}
-        )
+      podcasts: for(podcast <- podcasts, count = counts[podcast.id], do: {podcast, count})
     }
   end
 

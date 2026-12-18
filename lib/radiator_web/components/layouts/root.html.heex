@@ -37,6 +37,22 @@
         });
       })();
     </script>
+    <script>
+      // The admin sidebar's folded state, set before the first paint and kept
+      // across live navigation like data-theme (see Layouts.admin).
+      (() => {
+        const key = "radiator:admin-sidebar";
+        const root = document.documentElement;
+
+        if (localStorage.getItem(key) === "folded") root.setAttribute("data-sidebar", "folded");
+
+        window.addEventListener("phx:toggle-sidebar", () => {
+          const folded = root.getAttribute("data-sidebar") !== "folded";
+          folded ? root.setAttribute("data-sidebar", "folded") : root.removeAttribute("data-sidebar");
+          localStorage.setItem(key, folded ? "folded" : "expanded");
+        });
+      })();
+    </script>
   </head>
   <body>
     {@inner_content}

@@ -115,6 +115,13 @@ defmodule Radiator.Podcasts.Person do
     belongs_to :account, User, allow_nil?: true
 
     has_many :contributions, Radiator.Podcasts.EpisodeContributor
+
+    # The contributions on podcasts the actor is a member of; a person can also
+    # be credited on podcasts of other users.
+    has_many :own_contributions, Radiator.Podcasts.EpisodeContributor do
+      destination_attribute :person_id
+      filter expr(exists(episode.podcast.memberships, user_id == ^actor(:id)))
+    end
   end
 
   identities do

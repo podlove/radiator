@@ -1,8 +1,6 @@
 defmodule RadiatorWeb.Admin.EpisodeLive.Form do
   use RadiatorWeb, :live_view
 
-  on_mount RadiatorWeb.Admin.PodcastTree
-
   require Ash.Query
 
   alias AshPhoenix.Form
