@@ -351,13 +351,26 @@ defmodule RadiatorWeb.EpisodeFormTest do
     end
   end
 
-  test "saving returns to the podcast page", %{conn: conn, podcast: podcast} do
+  test "saving a new episode leads to its page", %{conn: conn, podcast: podcast} do
     {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/new")
 
     live
     |> form("#episode-form", %{"episode" => %{"title" => "Erste Folge"}})
     |> render_submit()
 
-    assert_redirect(live, ~p"/admin/podcasts/#{podcast.id}")
+    [episode] = episodes(podcast)
+    assert_redirect(live, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}")
+  end
+
+  test "saving an edit returns to the episode page", %{conn: conn, podcast: podcast} do
+    episode = Podcasts.create_episode!(%{podcast_id: podcast.id, title: "Folge"})
+
+    {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}/edit")
+
+    live
+    |> form("#episode-form", %{"episode" => %{"title" => "Umbenannt"}})
+    |> render_submit()
+
+    assert_redirect(live, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}")
   end
 end

@@ -119,16 +119,22 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
 
   def handle_event("save", %{"episode" => params}, socket) do
     case Form.submit(socket.assigns.form, params: params) do
-      {:ok, _episode} ->
+      {:ok, episode} ->
         socket
         |> put_flash(:info, saved_message(socket.assigns.live_action))
-        |> push_navigate(to: ~p"/admin/podcasts/#{socket.assigns.podcast}")
+        |> push_navigate(to: episode_path(socket.assigns.podcast, episode))
         |> noreply()
 
       {:error, form} ->
         socket |> assign(form: form) |> noreply()
     end
   end
+
+  defp episode_path(podcast, episode), do: ~p"/admin/podcasts/#{podcast}/episodes/#{episode}"
+
+  # Cancelling leads back to where the form was opened from.
+  defp cancel_path(podcast, nil), do: ~p"/admin/podcasts/#{podcast}"
+  defp cancel_path(podcast, episode), do: episode_path(podcast, episode)
 
   defp saved_message(:edit), do: gettext("Episode gespeichert.")
   defp saved_message(_live_action), do: gettext("Episode angelegt.")

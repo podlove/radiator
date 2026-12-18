@@ -44,7 +44,7 @@ defmodule RadiatorWeb.AdminPodcastTreeTest do
   end
 
   test "marks the episode of the page", %{conn: conn, podcast: podcast, episode: episode} do
-    {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}/edit")
+    {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}")
 
     assert has_element?(live, "#tree-episodes-#{podcast.id}")
     refute has_element?(live, "#tree-podcast-#{podcast.id} > a.menu-active")

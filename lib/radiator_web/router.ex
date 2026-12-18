@@ -125,6 +125,7 @@ defmodule RadiatorWeb.Router do
       live "/podcasts/:id/show/edit", PodcastLive.Show, :edit
 
       live "/podcasts/:podcast_id/episodes/new", EpisodeLive.Form, :new
+      live "/podcasts/:podcast_id/episodes/:id", EpisodeLive.Show, :show
       live "/podcasts/:podcast_id/episodes/:id/edit", EpisodeLive.Form, :edit
       live "/podcasts/:podcast_id/episodes/:id/scheduling", EpisodeLive.Scheduling, :show
     end

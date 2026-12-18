@@ -195,7 +195,7 @@
     </section>
 
     <div class="flex justify-between">
-      <.button navigate={~p"/admin/podcasts/#{@podcast}"}>{gettext("Abbrechen")}</.button>
+      <.button navigate={cancel_path(@podcast, @episode)}>{gettext("Abbrechen")}</.button>
       <.button phx-disable-with={gettext("Speichern …")} variant="primary">
         {gettext("Speichern")}
       </.button>

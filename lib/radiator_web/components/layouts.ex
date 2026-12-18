@@ -285,7 +285,7 @@ defmodule RadiatorWeb.Layouts do
             <li :for={episode <- podcast.episodes}>
               <.link
                 id={"tree-episode-#{episode.id}"}
-                navigate={~p"/admin/podcasts/#{podcast}/episodes/#{episode}/edit"}
+                navigate={~p"/admin/podcasts/#{podcast}/episodes/#{episode}"}
                 class={["flex min-w-0", episode.id == @tree.episode_id && "menu-active"]}
               >
                 <span :if={episode.number} class="shrink-0 tabular-nums opacity-50">

@@ -129,13 +129,13 @@ defmodule RadiatorWeb.PodcastShowTest do
     assert live |> element("#request-sync[disabled]") |> has_element?()
   end
 
-  test "each episode links to its edit form", %{conn: conn, podcast: podcast, feed: feed} do
+  test "each episode links to its page", %{conn: conn, podcast: podcast, feed: feed} do
     Ash.update!(podcast, %{feed: feed}, action: :apply_feed, authorize?: false)
     [episode | _] = Ash.load!(podcast, :episodes).episodes
 
     {:ok, _live, html} = live(conn, ~p"/admin/podcasts/#{podcast.id}")
 
-    assert html =~ ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}/edit"
+    assert html =~ ~s(href="#{~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}"}")
   end
 
   test "a podcast without episodes says so", %{conn: conn, podcast: podcast} do

@@ -456,7 +456,7 @@ defmodule RadiatorWeb.EpisodeSchedulingTest do
   describe "links" do
     setup context, do: %{scheduling: start!(context)}
 
-    test "the podcast page and the episode form lead to the scheduling", %{
+    test "the podcast page and the episode pages lead to the scheduling", %{
       conn: conn,
       podcast: podcast,
       episode: episode,
@@ -469,6 +469,11 @@ defmodule RadiatorWeb.EpisodeSchedulingTest do
         live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}/edit")
 
       assert has_element?(form_live, "#scheduling-link[href='#{path}']")
+
+      {:ok, show_live, _html} =
+        live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}")
+
+      assert has_element?(show_live, "#scheduling-link[href='#{path}']")
     end
   end
 end
