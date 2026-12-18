@@ -21,25 +21,60 @@
     <div :if={@member?} class="space-y-4">
       <p class="text-base-content/70">
         {gettext(
-          "Schlage einen ersten Aufnahmetermin vor. Die Contributors der Episode stimmen dann ab, weitere Termine kommen auf der Seite dazu."
+          "Schlage einen oder mehrere Aufnahmetermine vor. Die Contributors der Episode stimmen dann ab, weitere Termine können auch später noch dazukommen."
         )}
       </p>
       <.form
-        for={@proposal_form}
+        for={%{}}
+        as={:start}
         id="start-form"
+        phx-change="change_start"
         phx-submit="start"
-        class="flex flex-wrap items-end gap-3"
+        class="space-y-4"
       >
-        <.input
-          id="start-datetime"
-          field={@proposal_form[:datetime]}
-          type="datetime-local"
-          label={gettext("Erster Termin")}
-          required
-        />
-        <.button variant="primary" class="mb-2" phx-disable-with={gettext("Starte …")}>
-          {gettext("Terminfindung starten")}
-        </.button>
+        <ol id="start-dates" class="space-y-1">
+          <li
+            :for={{value, index} <- Enum.with_index(@start_dates)}
+            id={"start-date-#{index}"}
+            class="flex items-end gap-2"
+          >
+            <div class="w-full sm:w-72">
+              <.input
+                id={"start-datetime-#{index}"}
+                name="start[datetimes][]"
+                value={value}
+                type="datetime-local"
+                label={gettext("Termin %{number}", number: index + 1)}
+                required={index == 0}
+                phx-mounted={index > 0 && JS.focus()}
+              />
+            </div>
+            <button
+              :if={length(@start_dates) > 1}
+              id={"remove-start-date-#{index}"}
+              type="button"
+              class="btn btn-ghost btn-sm btn-square mb-3 text-base-content/50 transition-colors hover:text-error"
+              phx-click="remove_start_date"
+              phx-value-index={index}
+              aria-label={gettext("Termin entfernen")}
+            >
+              <.icon name="hero-x-mark" class="size-4" />
+            </button>
+          </li>
+        </ol>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button
+            id="add-start-date"
+            type="button"
+            class="btn btn-ghost btn-sm transition-transform active:scale-95"
+            phx-click="add_start_date"
+          >
+            <.icon name="hero-plus" class="size-4" /> {gettext("Weiteren Termin hinzufügen")}
+          </button>
+          <.button class="btn btn-primary ml-auto" phx-disable-with={gettext("Starte …")}>
+            {gettext("Terminfindung starten")}
+          </.button>
+        </div>
       </.form>
     </div>
     <p :if={!@member?} class="text-base-content/70">

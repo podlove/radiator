@@ -56,6 +56,7 @@ defmodule Radiator.Podcasts do
       define :read_podcast_contributors, action: :contributed_to_podcast, args: [:podcast_id]
       define :read_own_contributors, action: :contributed_to_own_podcasts
       define :read_scheduling_participants, action: :scheduling_participants, args: [:episode_id]
+      define :read_persons_kept_among, action: :kept_among, args: [:user_ids]
     end
 
     resource Radiator.Podcasts.EpisodeContributor

@@ -38,6 +38,7 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Scheduling do
       |> assign(:page_title, gettext("Terminfindung"))
       |> assign(:timezone, timezone(connect_timezone(socket)))
       |> assign(:proposal_form, proposal_form())
+      |> assign(:start_dates, [""])
       |> assign_scheduling()
       |> ok()
     else
@@ -98,21 +99,37 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Scheduling do
   end
 
   @impl true
-  def handle_event("start", %{"proposal" => %{"datetime" => value}}, socket) do
+  def handle_event("change_start", %{"start" => %{"datetimes" => values}}, socket)
+      when is_list(values),
+      do: socket |> assign(:start_dates, values) |> noreply()
+
+  def handle_event("add_start_date", _params, socket),
+    do: socket |> update(:start_dates, &(&1 ++ [""])) |> noreply()
+
+  def handle_event("remove_start_date", %{"index" => index}, socket) do
+    case Integer.parse(index) do
+      {index, ""} -> socket |> update(:start_dates, &remove_start_date(&1, index)) |> noreply()
+      _invalid -> noreply(socket)
+    end
+  end
+
+  def handle_event("start", %{"start" => %{"datetimes" => values}}, socket)
+      when is_list(values) do
     %{episode: episode, timezone: timezone, current_user: actor} = socket.assigns
 
-    with {:ok, datetime} <- parse_local(value, timezone),
-         {:ok, _scheduling} <- Podcasts.start_scheduling(episode.id, [datetime], actor: actor) do
+    with {:ok, datetimes} <- parse_start_dates(values, timezone),
+         {:ok, _scheduling} <- Podcasts.start_scheduling(episode.id, datetimes, actor: actor) do
       socket
       |> put_flash(:info, gettext("Terminfindung gestartet."))
-      |> assign(:proposal_form, proposal_form())
+      |> assign(:start_dates, [""])
       |> assign_scheduling()
       |> noreply()
     else
-      _error ->
-        socket |> put_flash(:error, gettext("Bitte gib einen gültigen Termin an.")) |> noreply()
+      _error -> refuse_start(socket)
     end
   end
+
+  def handle_event("start", _params, socket), do: refuse_start(socket)
 
   def handle_event("add_proposal", %{"proposal" => %{"datetime" => value}}, socket) do
     with {:ok, datetime} <- parse_local(value, socket.assigns.timezone),
@@ -169,6 +186,32 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Scheduling do
     socket.assigns.scheduling
     |> Podcasts.take_over_scheduling(actor: socket.assigns.current_user)
     |> after_change(socket, gettext("Die Terminfindung konnte nicht übernommen werden."))
+  end
+
+  defp refuse_start(socket) do
+    socket
+    |> put_flash(:error, gettext("Bitte gib gültige Termine an, mindestens einen."))
+    |> noreply()
+  end
+
+  # The first date stays: a search starts with at least one.
+  defp remove_start_date([_only] = dates, _index), do: dates
+  defp remove_start_date(dates, index), do: List.delete_at(dates, index)
+
+  # Empty rows are optional extras and are skipped; anything else must parse.
+  defp parse_start_dates(values, timezone) do
+    values
+    |> Enum.reject(&(String.trim(&1) == ""))
+    |> Enum.map(&parse_local(&1, timezone))
+    |> collect_start_dates()
+  end
+
+  defp collect_start_dates([]), do: :error
+
+  defp collect_start_dates(results) do
+    if Enum.all?(results, &match?({:ok, _datetime}, &1)),
+      do: {:ok, Enum.map(results, fn {:ok, datetime} -> datetime end)},
+      else: :error
   end
 
   defp after_change({:ok, _scheduling}, socket, _message),

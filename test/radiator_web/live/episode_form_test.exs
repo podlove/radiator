@@ -152,10 +152,10 @@ defmodule RadiatorWeb.EpisodeFormTest do
       Ash.load!(Ash.get!(Episode, episode.id), :contributors).contributors
     end
 
-    defp type(live, text) do
+    defp type(live, text, index \\ "0") do
       live
-      |> form("#episode-form", %{"episode" => %{"contributors" => %{"0" => %{"email" => text}}}})
-      |> render_change(%{"_target" => ["episode", "contributors", "0", "email"]})
+      |> form("#episode-form", %{"episode" => %{"contributors" => %{index => %{"email" => text}}}})
+      |> render_change(%{"_target" => ["episode", "contributors", index, "email"]})
     end
 
     test "the edit form lists the episode's contributors", %{
@@ -191,7 +191,8 @@ defmodule RadiatorWeb.EpisodeFormTest do
       {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/new")
       live |> element("#add-contributor") |> render_click()
 
-      html = type(live, "ann")
+      # Row 0 is the prefilled member.
+      html = type(live, "ann", "1")
 
       assert html =~ "pick-contributor"
       assert html =~ "Anna"
@@ -282,6 +283,71 @@ defmodule RadiatorWeb.EpisodeFormTest do
       live |> form("#episode-form") |> render_submit()
 
       assert [] = contributors(episode)
+    end
+  end
+
+  describe "a new episode" do
+    setup %{podcast: podcast} do
+      zoe = register_user("zoe@example.com")
+
+      Ash.create!(
+        Radiator.Podcasts.PodcastUserRole,
+        %{podcast_id: podcast.id, user_id: zoe.id, role: :owner},
+        authorize?: false
+      )
+
+      %{zoe: zoe}
+    end
+
+    test "starts with the podcast's members as contributors", %{
+      conn: conn,
+      podcast: podcast,
+      user: user,
+      zoe: zoe
+    } do
+      zoe_person =
+        Ash.create!(
+          Radiator.Podcasts.Person,
+          %{name: "Zoë Zeta", user_id: user.id, account_id: zoe.id},
+          action: :create
+        )
+
+      {:ok, live, html} = live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/new")
+
+      assert html =~ "Zoë Zeta"
+
+      assert has_element?(
+               live,
+               "input[name='episode[contributors][0][email]'][value='#{user.email}']"
+             )
+
+      assert has_element?(
+               live,
+               "input[name='episode[contributors][1][person_id]'][value='#{zoe_person.id}']"
+             )
+
+      live
+      |> form("#episode-form", %{"episode" => %{"title" => "Mit allen"}})
+      |> render_submit()
+
+      [episode] = episodes(podcast)
+
+      accounts =
+        episode
+        |> Ash.load!([contributors: [person: :account]], authorize?: false)
+        |> Map.fetch!(:contributors)
+        |> Enum.map(& &1.person.account_id)
+
+      assert Enum.sort(accounts) == Enum.sort([user.id, zoe.id])
+    end
+
+    test "editing does not add the members", %{conn: conn, podcast: podcast} do
+      episode = Podcasts.create_episode!(%{podcast_id: podcast.id, title: "Folge"})
+
+      {:ok, live, _html} =
+        live(conn, ~p"/admin/podcasts/#{podcast.id}/episodes/#{episode.id}/edit")
+
+      refute has_element?(live, "input[name^='episode[contributors]']")
     end
   end
 

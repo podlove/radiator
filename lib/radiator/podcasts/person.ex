@@ -78,6 +78,16 @@ defmodule Radiator.Podcasts.Person do
       prepare build(sort: [name: :asc])
     end
 
+    # How a group of users, e.g. a podcast's members, know each other: the
+    # persons one of them keeps for the account of another. Users have no name
+    # of their own.
+    read :kept_among do
+      argument :user_ids, {:array, :uuid}, allow_nil?: false
+
+      filter expr(account_id in ^arg(:user_ids) and user_id in ^arg(:user_ids))
+      prepare build(sort: [name: :asc])
+    end
+
     # Who votes on the episode's recording date: its contributors who can sign in.
     read :scheduling_participants do
       argument :episode_id, :uuid, allow_nil?: false

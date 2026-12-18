@@ -53,8 +53,10 @@ defmodule Radiator.Accounts.MagicLinkSignInTest do
     assert Ash.get!(Podcasts.Podcast, podcast.id, actor: signed_in).id == podcast.id
   end
 
-  test "claiming an unconfirmed account drops the password and api keys set before" do
+  test "an unconfirmed user signing in through a magic link keeps password and api keys" do
     bob = register("bob@example.com")
+    password = bob.hashed_password
+    assert password
 
     Ash.create!(ApiKey, %{user_id: bob.id, expires_at: DateTime.add(DateTime.utc_now(), 3600)},
       authorize?: false
@@ -62,9 +64,10 @@ defmodule Radiator.Accounts.MagicLinkSignInTest do
 
     assert {:ok, _signed_in} = sign_in(bob)
 
-    claimed = reload(bob)
-    assert is_nil(claimed.hashed_password)
-    assert [] = Ash.read!(ApiKey, authorize?: false)
+    confirmed = reload(bob)
+    assert confirmed.confirmed_at
+    assert confirmed.hashed_password == password
+    assert [_key] = Ash.read!(ApiKey, authorize?: false)
   end
 
   test "a confirmed user keeps password and api keys" do

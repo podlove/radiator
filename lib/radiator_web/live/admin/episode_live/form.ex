@@ -14,15 +14,19 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
   @impl true
   def mount(%{"podcast_id" => podcast_id} = params, _session, socket) do
     actor = socket.assigns.current_user
-    podcast = Ash.get!(Podcast, podcast_id, load: [:display_title], actor: actor)
+
+    podcast =
+      Ash.get!(Podcast, podcast_id, load: [:display_title, memberships: [:user]], actor: actor)
+
     episode = load_episode(podcast, params["id"], actor)
+    member_persons = member_persons(podcast)
 
     socket
     |> assign(podcast: podcast, episode: episode)
-    |> assign(:contributor_persons, Podcasts.read_podcast_contributors!(podcast.id))
+    |> assign(:contributor_persons, contributor_persons(podcast, member_persons))
     |> assign(:suggest, nil)
     |> assign(:page_title, page_title(socket.assigns.live_action))
-    |> assign(form: build_form(podcast, episode, actor))
+    |> assign(form: build_form(podcast, episode, actor, member_persons))
     |> ok()
   end
 
@@ -38,19 +42,56 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
   defp page_title(:edit), do: gettext("Episode bearbeiten")
   defp page_title(_live_action), do: gettext("Neue Episode")
 
-  # The podcast comes from the route, not from the form.
-  defp build_form(podcast, nil, actor) do
+  # The persons the members keep for each other's accounts, by account. Names
+  # come sorted, so the first one wins.
+  defp member_persons(podcast) do
+    podcast.memberships
+    |> Enum.map(& &1.user_id)
+    |> Podcasts.read_persons_kept_among!()
+    |> Enum.reduce(%{}, &Map.put_new(&2, &1.account_id, &1))
+  end
+
+  # A member's person may not have contributed yet, but must still be
+  # pickable and show up when prefilled.
+  defp contributor_persons(podcast, member_persons) do
+    (Podcasts.read_podcast_contributors!(podcast.id) ++ Map.values(member_persons))
+    |> Enum.uniq_by(& &1.id)
+    |> Enum.sort_by(&String.downcase(&1.name))
+  end
+
+  # The podcast comes from the route, not from the form. A new episode starts
+  # with the podcast's members as contributors.
+  defp build_form(podcast, nil, actor, member_persons) do
     Episode
     |> Form.for_create(:create,
       as: "episode",
       actor: actor,
       transform_params: fn _form, params, _type -> Map.put(params, "podcast_id", podcast.id) end
     )
+    |> add_members(podcast.memberships, member_persons)
     |> to_form()
   end
 
-  defp build_form(_podcast, episode, actor) do
+  defp build_form(_podcast, episode, actor, _member_persons) do
     episode |> Form.for_update(:update, as: "episode", actor: actor) |> to_form()
+  end
+
+  defp add_members(form, memberships, member_persons) do
+    memberships
+    |> Enum.map(&member_contributor(&1, member_persons))
+    |> Enum.sort_by(fn {name, _params} -> String.downcase(name) end)
+    |> Enum.reduce(form, fn {_name, params}, form ->
+      Form.add_form(form, [:contributors], params: params)
+    end)
+  end
+
+  # A member without a known person is entered by email, which files one for
+  # them on save.
+  defp member_contributor(%{user_id: user_id, user: user}, member_persons) do
+    case Map.fetch(member_persons, user_id) do
+      {:ok, person} -> {person.name, %{"person_id" => person.id}}
+      :error -> {to_string(user.email), %{"email" => to_string(user.email)}}
+    end
   end
 
   @impl true
@@ -73,12 +114,6 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
     socket
     |> assign(form: Form.update_form(socket.assigns.form, path, &put_person(&1, person_id)))
     |> assign(suggest: nil)
-    |> noreply()
-  end
-
-  def handle_event("clear-contributor", %{"path" => path}, socket) do
-    socket
-    |> assign(form: Form.update_form(socket.assigns.form, path, &put_person(&1, nil)))
     |> noreply()
   end
 
@@ -112,9 +147,6 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
   end
 
   defp suggest_target(_event), do: nil
-
-  defp put_person(contributor, nil),
-    do: Form.validate(contributor, Map.drop(contributor.params, ["person_id"]))
 
   defp put_person(contributor, person_id) do
     params = contributor.params |> Map.drop(["email"]) |> Map.put("person_id", person_id)
@@ -160,16 +192,6 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Form do
         <span class="badge badge-lg badge-soft badge-primary gap-1">
           <.icon name="hero-user" class="size-4" /> {@selected.name}
         </span>
-        <button
-          :if={@contributor.source.type == :create}
-          type="button"
-          class="btn btn-ghost btn-xs btn-circle"
-          phx-click="clear-contributor"
-          phx-value-path={@contributor.name}
-          aria-label={gettext("Andere Person wählen")}
-        >
-          <.icon name="hero-arrow-path" class="size-3" />
-        </button>
       </div>
       <div :if={!@selected} class="relative">
         <.input

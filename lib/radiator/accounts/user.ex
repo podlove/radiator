@@ -297,11 +297,10 @@ defmodule Radiator.Accounts.User do
     end
 
     update :claim_unconfirmed do
-      description "Confirm an account through a magic link, dropping what an unverified registrant set up."
+      description "Confirm an account through a magic link, leaving everything else untouched."
       accept []
 
       change set_attribute(:confirmed_at, &DateTime.utc_now/0)
-      change set_attribute(:hashed_password, nil)
     end
 
     action :request_magic_link do

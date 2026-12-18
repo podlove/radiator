@@ -83,7 +83,7 @@ defmodule RadiatorWeb.EpisodeSchedulingTest do
       {:ok, live, _html} = live(conn, path)
 
       live
-      |> form("#start-form", proposal: %{datetime: "2026-11-06T19:00"})
+      |> form("#start-form", start: %{datetimes: ["2026-11-06T19:00"]})
       |> render_submit()
 
       assert [%{datetime: @fri}] = scheduling!(context).proposals
@@ -96,8 +96,65 @@ defmodule RadiatorWeb.EpisodeSchedulingTest do
 
       assert has_element?(
                live,
-               "#start-datetime[type=datetime-local][name='proposal[datetime]']"
+               "#start-datetime-0[type=datetime-local][name='start[datetimes][]'][required]"
              )
+
+      refute has_element?(live, "#remove-start-date-0")
+    end
+
+    test "a member adds more dates and starts with all of them", context do
+      %{conn: conn, path: path} = context
+      {:ok, live, _html} = live(conn, path)
+
+      live |> element("#add-start-date") |> render_click()
+      live |> element("#add-start-date") |> render_click()
+
+      assert has_element?(live, "#start-datetime-2:not([required])")
+      assert has_element?(live, "#remove-start-date-0")
+
+      live
+      |> form("#start-form",
+        start: %{datetimes: ["2026-11-06T19:00", "2026-11-07T10:00", "2026-11-06T19:00"]}
+      )
+      |> render_submit()
+
+      assert [@fri, @sat] =
+               context |> scheduling!() |> Map.fetch!(:proposals) |> Enum.map(& &1.datetime)
+    end
+
+    test "empty extra dates are skipped", context do
+      %{conn: conn, path: path} = context
+      {:ok, live, _html} = live(conn, path)
+
+      live |> element("#add-start-date") |> render_click()
+
+      live
+      |> form("#start-form", start: %{datetimes: ["", "2026-11-07T10:00"]})
+      |> render_submit()
+
+      assert [%{datetime: @sat}] = scheduling!(context).proposals
+    end
+
+    test "a date row is removed while its neighbours keep their values", %{
+      conn: conn,
+      path: path
+    } do
+      {:ok, live, _html} = live(conn, path)
+
+      live |> element("#add-start-date") |> render_click()
+      live |> element("#add-start-date") |> render_click()
+
+      live
+      |> form("#start-form",
+        start: %{datetimes: ["2026-11-06T19:00", "2026-11-07T10:00", "2026-11-08T12:00"]}
+      )
+      |> render_change()
+
+      live |> element("#remove-start-date-1") |> render_click()
+
+      assert has_element?(live, "#start-datetime-0[value='2026-11-06T19:00']")
+      assert has_element?(live, "#start-datetime-1[value='2026-11-08T12:00']")
+      refute has_element?(live, "#start-datetime-2")
     end
 
     test "starting without a date is refused", %{conn: conn, path: path} = context do
@@ -105,7 +162,22 @@ defmodule RadiatorWeb.EpisodeSchedulingTest do
 
       html = live |> form("#start-form") |> render_submit()
 
-      assert html =~ "Bitte gib einen gültigen Termin an."
+      assert html =~ "Bitte gib gültige Termine an, mindestens einen."
+
+      assert {:error, _none} =
+               Podcasts.get_scheduling_by_episode(context.episode.id, actor: context.member)
+    end
+
+    test "an invalid extra date is refused", %{conn: conn, path: path} = context do
+      {:ok, live, _html} = live(conn, path)
+
+      live |> element("#add-start-date") |> render_click()
+
+      html =
+        live
+        |> render_submit("start", %{"start" => %{"datetimes" => ["2026-11-06T19:00", "kaputt"]}})
+
+      assert html =~ "Bitte gib gültige Termine an, mindestens einen."
 
       assert {:error, _none} =
                Podcasts.get_scheduling_by_episode(context.episode.id, actor: context.member)

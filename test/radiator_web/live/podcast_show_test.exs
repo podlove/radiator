@@ -6,6 +6,8 @@ defmodule RadiatorWeb.PodcastShowTest do
   alias Radiator.FeedFixtures
   alias Radiator.Feeds.Parser
   alias Radiator.Podcasts
+  alias Radiator.Podcasts.Person
+  alias Radiator.Podcasts.PodcastUserRole
 
   setup :register_and_log_in_user
 
@@ -15,6 +17,49 @@ defmodule RadiatorWeb.PodcastShowTest do
 
     %{podcast: podcast, feed: feed}
   end
+
+  describe "members" do
+    setup %{podcast: podcast} do
+      zoe = register_user("zoe@example.com")
+
+      Ash.create!(PodcastUserRole, %{podcast_id: podcast.id, user_id: zoe.id, role: :owner},
+        authorize?: false
+      )
+
+      %{zoe: zoe}
+    end
+
+    test "are listed by email before the episode count", %{conn: conn, podcast: podcast} = ctx do
+      {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}")
+
+      assert live |> element("#podcast-members") |> render() =~
+               "#{ctx.user.email}, zoe@example.com"
+    end
+
+    test "are named by the person a member keeps for them",
+         %{conn: conn, podcast: podcast} = ctx do
+      person!(ctx.user, "Zoë Zeta", ctx.zoe)
+
+      {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}")
+
+      assert live |> element("#podcast-members") |> render() =~ "#{ctx.user.email}, Zoë Zeta"
+    end
+
+    test "ignore names kept by somebody outside the podcast",
+         %{conn: conn, podcast: podcast} = ctx do
+      person!(register_user("stranger@example.com"), "Zoë von außen", ctx.zoe)
+
+      {:ok, live, _html} = live(conn, ~p"/admin/podcasts/#{podcast.id}")
+
+      refute live |> element("#podcast-members") |> render() =~ "Zoë von außen"
+    end
+  end
+
+  defp person!(owner, name, account),
+    do:
+      Ash.create!(Person, %{name: name, user_id: owner.id, account_id: account.id},
+        action: :create
+      )
 
   test "shows the sync status", %{conn: conn, podcast: podcast} do
     {:ok, _live, html} = live(conn, ~p"/admin/podcasts/#{podcast.id}")

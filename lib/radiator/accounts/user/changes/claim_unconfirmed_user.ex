@@ -2,24 +2,19 @@ defmodule Radiator.Accounts.User.Changes.ClaimUnconfirmedUser do
   @moduledoc """
   Lets a valid magic link sign in to an account that was never confirmed.
 
-  The confirmation add-on refuses that upsert on purpose: somebody could have
-  registered the address with a password without owning it, and would keep
-  access once the real owner signs in. That also locks out users who were
-  invited to a podcast after registering without confirming.
+  The confirmation add-on refuses that upsert on purpose. That would lock out
+  everybody who registered with a password but never clicked the confirmation
+  mail, including users invited to a podcast or episode afterwards.
 
-  Following the confirmation guide, the account is claimed instead: whoever
-  holds the magic link owns the address, so the account is confirmed and
-  everything an unverified registrant could have set up to get back in (the
-  password, API keys, passkeys) is removed. The upsert then finds a confirmed
-  user and signs in as usual.
+  Whoever holds the magic link owns the address, so the account is confirmed
+  and the upsert then finds a confirmed user and signs in as usual. Nothing
+  else about the account changes: its password, API keys and passkeys stay,
+  since an invitation must never cost an existing user their way in.
   """
 
   use Ash.Resource.Change
 
   require Ash.Query
-
-  alias Radiator.Accounts.ApiKey
-  alias Radiator.Accounts.WebAuthnCredential
 
   @impl true
   def change(changeset, _opts, _context) do
@@ -38,17 +33,11 @@ defmodule Radiator.Accounts.User.Changes.ClaimUnconfirmedUser do
     |> Ash.read_one!(authorize?: false)
     |> case do
       nil -> changeset
-      user -> claim_user(changeset, user)
+      user -> confirm(changeset, user)
     end
   end
 
-  defp claim_user(changeset, user) do
-    for resource <- [ApiKey, WebAuthnCredential] do
-      resource
-      |> Ash.Query.filter(user_id == ^user.id)
-      |> Ash.bulk_destroy!(:destroy, %{}, authorize?: false, strategy: [:atomic, :stream])
-    end
-
+  defp confirm(changeset, user) do
     user
     |> Ash.Changeset.for_update(:claim_unconfirmed, %{}, authorize?: false)
     |> Ash.update!()

@@ -24,6 +24,9 @@
         {@podcast.subtitle}
       </p>
       <p class="mt-3 text-sm text-base-content/60">
+        <span :if={@member_names != []} id="podcast-members">
+          {Enum.join(@member_names, ", ")} ·
+        </span>
         {ngettext("1 Episode", "%{count} Episoden", length(@podcast.episodes))}
       </p>
     </div>
