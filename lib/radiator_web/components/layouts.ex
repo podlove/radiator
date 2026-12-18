@@ -162,10 +162,15 @@ defmodule RadiatorWeb.Layouts do
             aria-label={gettext("Navigation schließen")}
             class="drawer-overlay"
           ></label>
-          <nav class="flex h-full w-72 flex-col bg-base-300 transition-[width] duration-200 sidebar-folded:w-16">
+          <%!-- Areas stack top to bottom (podcasts, contributors, …) and scroll
+               together, so a long episode list never hides the areas below. --%>
+          <nav class="flex h-full w-72 flex-col overflow-y-auto bg-base-300 transition-[width] duration-200 sidebar-folded:w-16">
             <.podcast_tree tree={@podcast_tree} />
 
-            <ul class="menu w-full shrink-0 border-t border-base-content/10">
+            <h2 class="pt-3 pr-3 pl-4 text-xs font-semibold tracking-wide text-base-content/60 uppercase sidebar-folded:hidden">
+              {gettext("Personen")}
+            </h2>
+            <ul class="menu w-full">
               <li>
                 <.link
                   id="nav-contributors"
@@ -198,7 +203,7 @@ defmodule RadiatorWeb.Layouts do
   # click on a podcast opens it and folds the previous one.
   defp podcast_tree(assigns) do
     ~H"""
-    <div id="podcast-tree" class="flex min-h-0 flex-1 flex-col">
+    <div id="podcast-tree" class="flex flex-col">
       <div class="flex shrink-0 items-center justify-between pt-3 pr-3 pl-4 sidebar-folded:hidden">
         <.link
           navigate={~p"/admin/podcasts"}
@@ -233,7 +238,7 @@ defmodule RadiatorWeb.Layouts do
         {gettext("Noch keine Podcasts.")}
       </p>
 
-      <ul class="menu min-h-0 w-full flex-nowrap gap-1 overflow-y-auto">
+      <ul class="menu w-full flex-nowrap gap-1">
         <li :for={podcast <- @tree.podcasts} id={"tree-podcast-#{podcast.id}"}>
           <.link
             navigate={~p"/admin/podcasts/#{podcast}"}
