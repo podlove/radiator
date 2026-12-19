@@ -54,3 +54,30 @@ The Organizer undoes a Finalize; Proposals and Votes are kept.
 
 **Take over**:
 A Member becomes the Organizer of a Scheduling whose Organizer is gone (no longer a Member, or account deleted).
+
+## Outline
+
+**Outline**:
+An ordered tree of Nodes. Every Outline is either an Episode outline or an Inbox.
+_Avoid_: Tree, container, outliner (that is the editor)
+
+**Episode outline**:
+The one Outline of an episode, in which Members and Participants prepare it.
+
+**Inbox**:
+The one Outline of a podcast, shared by all its episodes, in which Members and Participants collect ideas that do not belong to an episode yet.
+
+**Node**:
+One entry in an Outline: a text of one or more lines. It can have any number of Nodes below it.
+_Avoid_: Item, topic, note, line (a Node can have several)
+
+**Place**:
+Where a Node is in its Outline: below which Node, and between which neighbours. A Node that is only taken along by somebody moving another Node has not changed its Place by itself.
+_Avoid_: Position (that is a point in a Node's text)
+
+**Change**:
+One thing a person did to an Outline, such as a split, a move or a stretch of typing. The Changes of one Outline have an order.
+_Avoid_: Event
+
+**Conflict**:
+Two changes to an Outline that cannot both apply without destroying what one person wrote or wanted. Two people changing the same Node is not a Conflict by itself.
