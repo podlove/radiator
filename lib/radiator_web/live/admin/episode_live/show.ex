@@ -7,7 +7,11 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Show do
   alias Radiator.Podcasts.EpisodeContributor
   alias Radiator.Podcasts.EpisodeType
   alias Radiator.Podcasts.Podcast
+  alias RadiatorWeb.Admin.EpisodeLive.OutlinePrototype
   alias RadiatorWeb.Formatting
+
+  # PROTOTYPE, throwaway: the page markup, split so that the variants can place it.
+  embed_templates "outline_prototype/episode_*"
 
   @impl true
   def mount(%{"podcast_id" => podcast_id, "id" => id}, _session, socket) do
@@ -18,6 +22,16 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Show do
     socket
     |> assign(podcast: podcast, episode: episode, page_title: episode.title)
     |> ok()
+  end
+
+  # PROTOTYPE, throwaway: ?variant=a|b|c shows the outline editor, only in development.
+  @impl true
+  def handle_params(params, _uri, socket) do
+    variant =
+      if Application.get_env(:radiator, :dev_routes) && params["variant"] in ~w(a b c),
+        do: params["variant"]
+
+    {:noreply, assign(socket, :variant, variant)}
   end
 
   defp load_episode(podcast, id, actor) do
