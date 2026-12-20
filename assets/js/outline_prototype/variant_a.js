@@ -38,7 +38,7 @@ export class OneDocument {
       mount: this.mount,
       doc: schema.nodes.doc.create(null, this.lines()),
       core,
-      links: "card",
+      links: "icon", // tried as "card" in v1; a click like in B felt better
       rowEl: (id) => this.rowEl(id),
       cross: (dir, x) => this.cross(dir, x),
       nodeViews: { line: (node) => new LineView(node) },

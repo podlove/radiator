@@ -117,11 +117,11 @@ function linkDecorations(doc, icons) {
   const out = [];
   doc.forEach((line, offset) => {
     const start = offset + 1;
-    const icon = (pos, href) => icons && out.push(Decoration.widget(pos, () => {
-      const a = document.createElement("a");
-      Object.assign(a, { href, target: "_blank", rel: "noopener", className: "op-link-icon", textContent: "↗", contentEditable: "false" });
-      return a;
-    }, { side: 1, ignoreSelection: true, key: href }));
+    const icon = (pos, href) => {
+      if (!icons) return;
+      const size = /[\uDC00-\uDFFF]/.test(doc.textBetween(pos - 1, pos)) ? 2 : 1;
+      out.push(Decoration.inline(pos - size, pos, { class: "op-link-end", "data-href": href }));
+    };
     for (const m of textOf(line).matchAll(URL_PATTERN)) {
       out.push(Decoration.inline(start + m.index, start + m.index + m[0].length, { class: "op-link" }));
       icon(start + m.index + m[0].length, m[0]);
@@ -134,6 +134,15 @@ function linkDecorations(doc, icons) {
     });
   });
   return out;
+}
+
+// The arrow is drawn after the last character: a click right of the text means it.
+function arrowHref(event) {
+  const el = event.target.closest?.(".op-link-end");
+  if (!el) return null;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return event.clientX > range.getBoundingClientRect().right ? el.dataset.href : null;
 }
 
 const rectAt = (view, from, to) => {
@@ -217,7 +226,6 @@ export function createView({ mount, doc, core, links, cross, rowEl, plugins = []
     },
     handleTextInput: () => core.busy || (!caretOf(view.state) && (notice("Das geht nur mit einem Node auf einmal."), true)),
     handleClick(_view, pos, event) {
-      if (event.target.closest?.(".op-link-icon")) return true;
       const link = event.target.closest?.(".op-link") && linkAt(view.state.doc, pos);
       if (!link) return false;
       if (event.metaKey || event.ctrlKey) return openLink(link.href), true;
@@ -225,7 +233,10 @@ export function createView({ mount, doc, core, links, cross, rowEl, plugins = []
       return false;
     },
     handleDOMEvents: {
+      mousedown: (_view, event) => (arrowHref(event) ? (event.preventDefault(), true) : false),
       click: (_view, event) => {
+        const href = arrowHref(event);
+        if (href) return openLink(href), true;
         if (event.target.closest?.("a.op-link")) event.preventDefault();
         return false;
       },
