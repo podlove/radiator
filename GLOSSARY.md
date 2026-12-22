@@ -58,14 +58,19 @@ A Member becomes the Organizer of a Scheduling whose Organizer is gone (no longe
 ## Outline
 
 **Outline**:
-An ordered tree of Nodes. Every Outline is either an Episode outline or an Inbox.
+An ordered tree of Nodes. Every Outline is either an Episode outline or a Podcast inbox.
 _Avoid_: Tree, container, outliner (that is the editor)
 
 **Episode outline**:
 The one Outline of an episode, in which Members and Participants prepare it.
 
-**Inbox**:
-The one Outline of a podcast, shared by all its episodes, in which Members and Participants collect ideas that do not belong to an episode yet.
+**Podcast inbox**:
+The one Outline of a podcast, in which Members collect ideas that do not belong to an episode yet. Participants do not see it.
+_Avoid_: Inbox (alone, since there are two)
+
+**Episode inbox**:
+The first Node of every Episode outline, fixed in its Place, below which Members and Participants collect what is not sorted into the episode yet.
+_Avoid_: Inbox (alone, since there are two)
 
 **Node**:
 One entry in an Outline: a text of one or more lines. It can have any number of Nodes below it.
@@ -74,6 +79,10 @@ _Avoid_: Item, topic, note, line (a Node can have several)
 **Place**:
 Where a Node is in its Outline: below which Node, and between which neighbours. A Node that is only taken along by somebody moving another Node has not changed its Place by itself.
 _Avoid_: Position (that is a point in a Node's text)
+
+**Transfer**:
+Taking a Node, with everything below it, out of one Outline into another of the same podcast. It stays the same Node.
+_Avoid_: Import (that is the feed import), move (that changes the Place within one Outline)
 
 **Change**:
 One thing a person did to an Outline, such as a split, a move or a stretch of typing. The Changes of one Outline have an order.
