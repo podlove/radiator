@@ -4,6 +4,7 @@
 @import "tailwindcss" source(none);
 @source "../../deps/ash_authentication_phoenix";
 @import "phoenix-colocated/radiator/colocated.css";
+@import "./outline_prototype.css";
 @source "../css";
 @source "../js";
 @source "../../lib/radiator_web";

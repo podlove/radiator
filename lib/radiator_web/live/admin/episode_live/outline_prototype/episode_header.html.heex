@@ -1,0 +1,59 @@
+<header class="flex flex-col gap-6 sm:flex-row sm:items-start">
+  <div class="size-28 shrink-0 overflow-hidden rounded-lg bg-base-300 sm:size-36">
+    <img
+      :if={@episode.image_url}
+      src={@episode.image_url}
+      alt=""
+      class="size-full object-cover"
+    />
+    <div
+      :if={!@episode.image_url}
+      class="flex size-full items-center justify-center text-base-content/30"
+    >
+      <.icon name="hero-play-circle" class="size-10" />
+    </div>
+  </div>
+
+  <div class="min-w-0 grow">
+    <p class="text-sm text-base-content/60">
+      <.link navigate={~p"/admin/podcasts/#{@podcast}"} class="hover:underline">
+        {@podcast.display_title}
+      </.link>
+      <span :if={episode_meta(@episode) != ""}>· {episode_meta(@episode)}</span>
+    </p>
+    <h1
+      id="episode-title"
+      class="mt-1 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
+    >
+      {@episode.title}
+    </h1>
+    <p :if={@episode.subtitle} class="mt-3 max-w-prose text-base-content/80">
+      {@episode.subtitle}
+    </p>
+    <p class="mt-3 text-sm text-base-content/60">
+      <span :if={@episode.published_at}>{Formatting.date(@episode.published_at)}</span>
+      <span :if={@episode.published_at && @episode.duration_seconds}>·</span>
+      <span :if={@episode.duration_seconds} class="tabular-nums">
+        {Formatting.duration(@episode.duration_seconds)}
+      </span>
+      <span :if={!@episode.published_at}>{gettext("Nicht veröffentlicht")}</span>
+    </p>
+  </div>
+
+  <div class="flex shrink-0 gap-2">
+    <.button
+      :if={@episode.state in [:scheduling, :scheduled]}
+      id="scheduling-link"
+      navigate={~p"/admin/podcasts/#{@podcast}/episodes/#{@episode}/scheduling"}
+    >
+      <.icon name="hero-calendar-days" /> {gettext("Terminfindung")}
+    </.button>
+    <.button
+      id="edit-episode"
+      variant="primary"
+      navigate={~p"/admin/podcasts/#{@podcast}/episodes/#{@episode}/edit"}
+    >
+      <.icon name="hero-pencil-square" /> {gettext("Bearbeiten")}
+    </.button>
+  </div>
+</header>
