@@ -1,0 +1,140 @@
+<div class="mt-10 grid gap-10 lg:grid-cols-[1fr_18rem]">
+  <div class="min-w-0 space-y-10">
+    <section :if={@episode.summary}>
+      <h2 class="text-lg font-semibold">{gettext("Zusammenfassung")}</h2>
+      <p class="mt-2 max-w-prose whitespace-pre-line text-base-content/80">
+        {@episode.summary}
+      </p>
+    </section>
+
+    <section :if={@episode.content_html}>
+      <h2 class="text-lg font-semibold">{gettext("Shownotes")}</h2>
+      <%!-- Feed HTML is untrusted: an empty sandbox runs no scripts and gets its own origin. --%>
+      <iframe
+        id="episode-shownotes"
+        sandbox
+        srcdoc={@episode.content_html}
+        title={gettext("Shownotes")}
+        class="mt-3 h-96 w-full resize-y rounded-box border border-base-300 bg-white"
+      ></iframe>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold">{gettext("Kapitel")}</h2>
+      <p :if={@episode.chapters == []} class="mt-2 text-base-content/60">
+        {gettext("Keine Kapitel.")}
+      </p>
+      <ol
+        :if={@episode.chapters != []}
+        id="episode-chapters"
+        class="mt-3 divide-y divide-base-200"
+      >
+        <li :for={chapter <- @episode.chapters} class="flex items-baseline gap-4 py-2">
+          <span class="w-16 shrink-0 text-right tabular-nums text-sm text-base-content/50">
+            {chapter_time(chapter.start_ms)}
+          </span>
+          <a
+            :if={chapter.href}
+            href={chapter.href}
+            target="_blank"
+            rel="noopener"
+            class="min-w-0 grow truncate hover:underline"
+          >
+            {chapter.title}
+          </a>
+          <span :if={!chapter.href} class="min-w-0 grow truncate">{chapter.title}</span>
+        </li>
+      </ol>
+      <dl :if={@episode.chapters_url} class="mt-4 grid gap-4 sm:grid-cols-2">
+        <.field
+          label={gettext("Kapiteldatei")}
+          value={@episode.chapters_url}
+          href={@episode.chapters_url}
+        />
+        <.field label={gettext("MIME-Typ")} value={@episode.chapters_type} />
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold">{gettext("Transkripte")}</h2>
+      <p :if={@episode.transcripts == []} class="mt-2 text-base-content/60">
+        {gettext("Keine Transkripte.")}
+      </p>
+      <ul
+        :if={@episode.transcripts != []}
+        id="episode-transcripts"
+        class="mt-3 divide-y divide-base-200"
+      >
+        <li :for={transcript <- @episode.transcripts} class="flex items-baseline gap-3 py-2">
+          <a
+            href={transcript.url}
+            target="_blank"
+            rel="noopener"
+            class="min-w-0 grow truncate hover:underline"
+          >
+            {transcript.url}
+          </a>
+          <span
+            :for={
+              tag <- Enum.filter([transcript.type, transcript.language, transcript.rel], & &1)
+            }
+            class="badge badge-ghost badge-sm shrink-0"
+          >
+            {tag}
+          </span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <aside class="space-y-10">
+    <section>
+      <h2 class="text-lg font-semibold">{gettext("Contributors")}</h2>
+      <p :if={@episode.contributors == []} class="mt-2 text-base-content/60">
+        {gettext("Noch keine Contributors.")}
+      </p>
+      <ul :if={@episode.contributors != []} id="episode-contributors" class="mt-3 space-y-2">
+        <li :for={contributor <- @episode.contributors} class="flex items-center gap-2">
+          <span class="grid size-7 shrink-0 place-items-center rounded-full bg-base-300">
+            <.icon name="hero-user" class="size-4 opacity-60" />
+          </span>
+          <span class="min-w-0 grow truncate">{contributor.person.name}</span>
+          <span :if={contributor.role} class="shrink-0 text-sm text-base-content/60">
+            {contributor.role}
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold">{gettext("Mediendatei")}</h2>
+      <audio
+        :if={@episode.enclosure_url}
+        controls
+        preload="none"
+        src={@episode.enclosure_url}
+        class="mt-3 w-full"
+      ></audio>
+      <dl class="mt-3 space-y-3">
+        <.field
+          label={gettext("URL")}
+          value={@episode.enclosure_url}
+          href={@episode.enclosure_url}
+        />
+        <div class="grid grid-cols-2 gap-4">
+          <.field label={gettext("Größe")} value={file_size(@episode.enclosure_length)} />
+          <.field label={gettext("MIME-Typ")} value={@episode.enclosure_type} />
+        </div>
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold">{gettext("Details")}</h2>
+      <dl class="mt-3 space-y-3">
+        <.field label={gettext("Autor")} value={@episode.author} />
+        <.field label={gettext("Website")} value={@episode.link} href={@episode.link} />
+        <.field label={gettext("GUID")} value={@episode.guid} />
+      </dl>
+    </section>
+  </aside>
+</div>

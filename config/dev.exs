@@ -87,3 +87,6 @@ config :phoenix_live_view,
 config :swoosh, :api_client, false
 
 config :mix_test_interactive, clear: true
+
+# PROTOTYPE branch only: no background jobs, it shares the development database.
+config :radiator, Oban, testing: :manual
