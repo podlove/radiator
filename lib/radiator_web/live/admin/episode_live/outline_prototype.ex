@@ -319,8 +319,9 @@ defmodule RadiatorWeb.Admin.EpisodeLive.OutlinePrototype do
 
   defp html(text, marks) do
     link =
-      Enum.find_value(marks, fn mark ->
-        with "link:" <> href <- mark, do: href, else: (_ -> nil)
+      Enum.find_value(marks, fn
+        "link:" <> href -> href
+        _ -> nil
       end)
 
     inner = if link, do: link_html(text, link), else: bare_links(text)

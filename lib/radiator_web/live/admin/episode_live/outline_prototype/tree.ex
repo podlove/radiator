@@ -27,26 +27,8 @@ defmodule RadiatorWeb.Admin.EpisodeLive.OutlinePrototype.Tree do
     end
   end
 
-  def apply_command(rows, %{"type" => "split", "id" => id, "new_id" => new_id} = cmd) do
-    with {:ok, i} <- find(rows, id) do
-      row = Enum.at(rows, i)
-      rest = replace(row.runs, cmd["from"], cmd["to"], [])
-
-      cond do
-        cmd["from"] == 0 and rest != [] ->
-          {:ok,
-           rows
-           |> List.replace_at(i, %{row | runs: rest})
-           |> List.insert_at(i, row(new_id, row.level, []))}
-
-        cmd["folded"] ->
-          insert_split(rows, i, subtree_end(rows, i), row.level, rest, cmd)
-
-        true ->
-          level = if kids?(rows, i), do: row.level + 1, else: row.level
-          insert_split(rows, i, i + 1, level, rest, cmd)
-      end
-    end
+  def apply_command(rows, %{"type" => "split", "id" => id, "new_id" => _} = cmd) do
+    with {:ok, i} <- find(rows, id), do: split(rows, i, cmd)
   end
 
   def apply_command(rows, %{"type" => "merge", "upper" => upper, "lower" => lower}) do
@@ -109,15 +91,14 @@ defmodule RadiatorWeb.Admin.EpisodeLive.OutlinePrototype.Tree do
   end
 
   def apply_command(rows, %{"type" => "move", "id" => id} = cmd) do
-    with {:ok, i} <- find(rows, id) do
-      stop = subtree_end(rows, i)
-      {moved, rest} = {Enum.slice(rows, i, stop - i), Enum.take(rows, i) ++ Enum.drop(rows, stop)}
-
-      with {:ok, index, level} <- place(rest, cmd["parent"], cmd["prev"]) do
-        moved = shift(moved, 0, length(moved), level - hd(moved).level)
-        result = Enum.take(rest, index) ++ moved ++ Enum.drop(rest, index)
-        if result == rows, do: :nothing, else: {:ok, result}
-      end
+    with {:ok, i} <- find(rows, id),
+         stop = subtree_end(rows, i),
+         moved = Enum.slice(rows, i, stop - i),
+         rest = Enum.take(rows, i) ++ Enum.drop(rows, stop),
+         {:ok, index, level} <- place(rest, cmd["parent"], cmd["prev"]) do
+      moved = shift(moved, 0, length(moved), level - hd(moved).level)
+      result = Enum.take(rest, index) ++ moved ++ Enum.drop(rest, index)
+      if result == rows, do: :nothing, else: {:ok, result}
     end
   end
 
@@ -253,6 +234,31 @@ defmodule RadiatorWeb.Admin.EpisodeLive.OutlinePrototype.Tree do
   def subtree_end(rows, i) do
     level = Enum.at(rows, i).level
     i + 1 + (rows |> Enum.drop(i + 1) |> Enum.take_while(&(&1.level > level)) |> length())
+  end
+
+  defp split(rows, i, cmd) do
+    row = Enum.at(rows, i)
+    rest = replace(row.runs, cmd["from"], cmd["to"], [])
+
+    cond do
+      cmd["from"] == 0 and rest != [] ->
+        {:ok,
+         rows
+         |> List.replace_at(i, %{row | runs: rest})
+         |> List.insert_at(i, row(cmd["new_id"], row.level, []))}
+
+      cmd["folded"] ->
+        insert_split(rows, i, subtree_end(rows, i), row.level, rest, cmd)
+
+      true ->
+        insert_split(rows, i, i + 1, split_level(rows, i), rest, cmd)
+    end
+  end
+
+  # When a Node has children, the second part becomes its first child.
+  defp split_level(rows, i) do
+    row = Enum.at(rows, i)
+    if kids?(rows, i), do: row.level + 1, else: row.level
   end
 
   defp insert_split(rows, i, index, level, rest, cmd) do
