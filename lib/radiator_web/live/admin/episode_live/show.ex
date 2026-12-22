@@ -34,6 +34,13 @@ defmodule RadiatorWeb.Admin.EpisodeLive.Show do
     {:noreply, assign(socket, :variant, variant)}
   end
 
+  # PROTOTYPE, throwaway: the shared outline talks to the editor component.
+  @impl true
+  def handle_info({:outline_prototype, msg}, socket) do
+    send_update(OutlinePrototype, id: "outline-prototype", incoming: msg)
+    {:noreply, socket}
+  end
+
   defp load_episode(podcast, id, actor) do
     contributors =
       EpisodeContributor

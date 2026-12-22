@@ -51,6 +51,10 @@ export function runsOf(fragment) {
 }
 export const lineOf = ({ id, level, runs }) => schema.nodes.line.create({ id, level }, nodesOf(runs));
 
+// Formatted text outside the editor, for the two versions of a conflict.
+const serializer = M.DOMSerializer.fromSchema(schema);
+export const runsDOM = (runs) => serializer.serializeFragment(M.Fragment.from(nodesOf(runs)));
+
 // What did the person do? null if it touched more than one node at once.
 function opsOf(tr) {
   const found = [];

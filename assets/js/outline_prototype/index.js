@@ -1,26 +1,31 @@
 // PROTOTYPE, throwaway. See OutlinePrototype in lib/radiator_web/live/admin/episode_live.
 import { Core } from "./core.js";
 import { settings, change } from "./settings.js";
-import { OneDocument } from "./variant_a.js";
-import { TravellingEditor } from "./variant_b.js";
-import { OwnEditor } from "./variant_c.js";
+import { OneDocument } from "./editor.js";
+import { defaultSave } from "./collab.js";
 import { closePopover } from "./ui.js";
-
-const VARIANTS = { a: OneDocument, b: TravellingEditor, c: OwnEditor };
 
 export const OutlineEditor = {
   mounted() {
-    const { variant, rows, number } = this.el.dataset;
-    this.core = new Core({ hook: this, rows: rows && JSON.parse(rows), number: Number(number), serverDriven: variant === "b" });
-    this.view = this.core.view = new VARIANTS[variant](this.core, this.el);
-    this.handleEvent("outline:remote", (change) => this.core.remote(change));
-    this.onAlice = () => this.pushEventTo(this.el, "alice", { id: this.view.current() || this.core.rows[0]?.id });
-    window.addEventListener("outline:alice", this.onAlice);
+    const { variant, rows, number, me, people, ghost } = this.el.dataset;
+    // Each variant starts with its own way of sending; the bar can change it.
+    if (settings.variant !== variant) change({ variant, save: defaultSave(variant) });
+    this.core = new Core({ hook: this, rows: JSON.parse(rows), number: Number(number), me, people: JSON.parse(people), ghost });
+    this.view = this.core.view = new OneDocument(this.core, this.el, variant);
+    this.handleEvent("outline:incoming", (msg) => this.core.incoming(msg));
+    this.onCarla = () => {
+      const caret = this.view.caret();
+      const id = caret?.id || this.core.rows[0]?.id;
+      if (id) this.pushEventTo(this.el, "carla", { id, pos: caret?.from || 0 });
+    };
+    window.addEventListener("outline:carla", this.onCarla);
+    this.core.status();
     window.outlinePrototype = this;
   },
-  updated() { this.view.patched?.(); },
+  // After a real interruption the page has a new process: catch up.
+  reconnected() { this.core.catchUp(); },
   destroyed() {
-    window.removeEventListener("outline:alice", this.onAlice);
+    window.removeEventListener("outline:carla", this.onCarla);
     closePopover();
     this.core.destroy();
     this.view.destroy();
@@ -32,9 +37,10 @@ export const OutlineBar = {
     const $ = (s) => this.el.querySelector(s), all = (s) => [...this.el.querySelectorAll(s)];
     const paint = () => {
       all("[data-delay]").forEach((b) => b.classList.toggle("is-on", Number(b.dataset.delay) === settings.delay));
-      all("[data-mode]").forEach((b) => b.classList.toggle("is-on", b.dataset.mode === (this.el.dataset.variant === "b" ? "wait" : settings.mode)));
+      all("[data-save]").forEach((b) => b.classList.toggle("is-on", b.dataset.save === settings.save));
       $("[data-online]").classList.toggle("is-on", !settings.online);
       $("[data-online]").textContent = settings.online ? "Verbindung trennen" : "Wieder verbinden";
+      $("[data-drop]").classList.toggle("is-on", !!settings.drop);
       $("[data-toggle-log]").classList.toggle("is-on", settings.log);
       $("[data-log]").hidden = !settings.log;
     };
@@ -44,12 +50,14 @@ export const OutlineBar = {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.delay) change({ delay: Number(b.dataset.delay) });
-      if (b.dataset.mode) change({ mode: b.dataset.mode });
+      if (b.dataset.save) change({ save: b.dataset.save });
       if (b.dataset.online !== undefined) change({ online: !settings.online });
+      if (b.dataset.drop !== undefined) change({ drop: !settings.drop });
       if (b.dataset.toggleLog !== undefined) change({ log: !settings.log });
-      if (b.dataset.alice !== undefined) window.dispatchEvent(new CustomEvent("outline:alice"));
+      if (b.dataset.carla !== undefined) window.dispatchEvent(new CustomEvent("outline:carla"));
       paint();
     });
+    this.onSettings = () => paint();
     this.onStatus = ({ detail }) => {
       const s = $("[data-status]");
       s.textContent = !settings.online ? `Keine Verbindung, ${detail.waiting} warten` : detail.waiting ? "Speichert …" : "Gespeichert";
@@ -57,15 +65,17 @@ export const OutlineBar = {
     };
     this.onLog = ({ detail }) => {
       const li = document.createElement("li");
-      li.textContent = detail.note ? `⚠ ${detail.note}` : `#${detail.number} ${describe(detail.cmd)} → ${{ saved: "gespeichert", nothing: "nichts zu tun", refused: "abgelehnt" }[detail.status]}, ${detail.ms} ms`;
+      const result = { saved: "gespeichert", nothing: "nichts zu tun", refused: "abgelehnt", conflict: "Konflikt" }[detail.status];
+      li.textContent = detail.note ? `⚠ ${detail.note}` : `#${detail.number} ${describe(detail.cmd)} → ${result}${detail.reason ? ` (${detail.reason})` : ""}, ${detail.ms} ms`;
       $("[data-log]").prepend(li);
-      while ($("[data-log]").children.length > 12) $("[data-log]").lastChild.remove();
+      while ($("[data-log]").children.length > 14) $("[data-log]").lastChild.remove();
     };
     this.onKey = (e) => {
       if (e.target.closest?.("input,textarea,[contenteditable=true]") || e.metaKey || e.altKey) return;
       if (e.key === "ArrowLeft") $("[data-prev]").click();
       if (e.key === "ArrowRight") $("[data-next]").click();
     };
+    window.addEventListener("outline:settings", this.onSettings);
     window.addEventListener("outline:status", this.onStatus);
     window.addEventListener("outline:log", this.onLog);
     window.addEventListener("keydown", this.onKey);
@@ -73,6 +83,7 @@ export const OutlineBar = {
   },
   updated() { this.paint(); },
   destroyed() {
+    window.removeEventListener("outline:settings", this.onSettings);
     window.removeEventListener("outline:status", this.onStatus);
     window.removeEventListener("outline:log", this.onLog);
     window.removeEventListener("keydown", this.onKey);
